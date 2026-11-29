@@ -43,6 +43,39 @@ describe("WebAgentEventEmitter", () => {
       expect(listener).toHaveBeenCalledTimes(1);
     });
 
+    it("adds an emission timestamp before notifying typed and wildcard listeners", () => {
+      const stepListener = vi.fn();
+      const wildcardListener = vi.fn();
+      const data = { iterationId: "test-id", currentIteration: 1 };
+      emitter.onEvent(WebAgentEventType.AGENT_STEP, stepListener);
+      emitter.on("*", wildcardListener);
+
+      const clock = vi.spyOn(Date, "now").mockReturnValue(1712345678901);
+      try {
+        emitter.emit(WebAgentEventType.AGENT_STEP, data);
+      } finally {
+        clock.mockRestore();
+      }
+
+      const expected = { ...data, timestamp: 1712345678901 };
+      expect(stepListener).toHaveBeenCalledWith(expected);
+      expect(wildcardListener).toHaveBeenCalledWith(WebAgentEventType.AGENT_STEP, expected);
+      expect(data).not.toHaveProperty("timestamp");
+    });
+
+    it("preserves source timestamps and custom events", () => {
+      const wildcardListener = vi.fn();
+      const data = { timestamp: 0, iterationId: "test-id", currentIteration: 1 };
+      const custom = { payload: "unchanged" };
+      emitter.on("*", wildcardListener);
+
+      emitter.emitEvent({ type: WebAgentEventType.AGENT_STEP, data });
+      emitter.emit("custom", custom);
+
+      expect(wildcardListener).toHaveBeenNthCalledWith(1, WebAgentEventType.AGENT_STEP, data);
+      expect(wildcardListener).toHaveBeenNthCalledWith(2, "custom", custom);
+    });
+
     it("should listen to events only once with onceEvent", () => {
       const listener = vi.fn();
       const eventData: TaskCompleteEventData = {
