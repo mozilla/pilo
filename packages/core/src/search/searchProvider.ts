@@ -60,6 +60,13 @@ export async function createSearchProvider(
       const { ExaSearchProvider } = await import("./providers/exaSearch.js");
       return new ExaSearchProvider(options.apiKey, options.debug);
     }
+    case "keenable-api": {
+      if (!options.apiKey) {
+        throw new Error("Keenable API key is required for keenable-api search provider");
+      }
+      const { KeenableSearchProvider } = await import("./providers/keenableSearch.js");
+      return new KeenableSearchProvider(options.apiKey, options.debug);
+    }
     default:
       throw new Error(`Unknown search provider: ${providerName}`);
   }

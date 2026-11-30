@@ -6,6 +6,7 @@ import { GoogleSearchProvider } from "../../src/search/providers/googleSearch.js
 import { BingSearchProvider } from "../../src/search/providers/bingSearch.js";
 import { ParallelSearchProvider } from "../../src/search/providers/parallelSearch.js";
 import { ExaSearchProvider } from "../../src/search/providers/exaSearch.js";
+import { KeenableSearchProvider } from "../../src/search/providers/keenableSearch.js";
 import { BrowserSearchProvider } from "../../src/search/providers/browserSearch.js";
 import type { AriaBrowser, TemporaryTab } from "../../src/browser/ariaBrowser.js";
 import { LoadState } from "../../src/browser/ariaBrowser.js";
@@ -69,6 +70,22 @@ describe("Search Provider", () => {
     it("should throw error for Exa provider without API key", async () => {
       await expect(createSearchProvider("exa-api")).rejects.toThrow(
         "Exa API key is required for exa-api search provider",
+      );
+    });
+
+    it("should create Keenable provider with API key", async () => {
+      const provider = await createSearchProvider("keenable-api", {
+        apiKey: "test-api-key",
+      });
+
+      expect(provider).toBeInstanceOf(KeenableSearchProvider);
+      expect(provider.name).toBe("keenable-api");
+      expect(provider.requiresBrowser).toBe(false);
+    });
+
+    it("should throw error for Keenable provider without API key", async () => {
+      await expect(createSearchProvider("keenable-api")).rejects.toThrow(
+        "Keenable API key is required for keenable-api search provider",
       );
     });
 
@@ -501,6 +518,115 @@ describe("Search Provider", () => {
       await provider.search("quiet");
 
       expect(warnSpy).not.toHaveBeenCalled();
+
+      warnSpy.mockRestore();
+    });
+  });
+
+  describe("KeenableSearchProvider", () => {
+    it("should format results as markdown", async () => {
+      const provider = new KeenableSearchProvider("test-api-key");
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            results: [
+              { url: "https://example.com", title: "Example", snippet: "This is an example" },
+              { url: "https://test.com", title: "Test", description: "This is a test" },
+            ],
+          }),
+      });
+
+      const result = await provider.search("test query");
+
+      expect(result).toContain('# Search Results for "test query" (via keenable-api)');
+      expect(result).toContain("1. [Example](https://example.com)");
+      expect(result).toContain("This is an example");
+      expect(result).toContain("2. [Test](https://test.com)");
+      expect(result).toContain("This is a test");
+    });
+
+    it("should handle empty results", async () => {
+      const provider = new KeenableSearchProvider("test-api-key");
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ results: [] }),
+      });
+
+      const result = await provider.search("test query");
+
+      expect(result).toContain("No results found.");
+    });
+
+    it("should use URL as title when title is missing", async () => {
+      const provider = new KeenableSearchProvider("test-api-key");
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ results: [{ url: "https://example.com/page" }] }),
+      });
+
+      const result = await provider.search("test");
+
+      expect(result).toContain("[https://example.com/page](https://example.com/page)");
+    });
+
+    it("should throw error on API failure", async () => {
+      const provider = new KeenableSearchProvider("test-api-key");
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        text: () => Promise.resolve("Unauthorized"),
+      });
+
+      await expect(provider.search("test")).rejects.toThrow(
+        "Keenable API error (401): Unauthorized",
+      );
+    });
+
+    it("should send correct request to API", async () => {
+      const provider = new KeenableSearchProvider("test-api-key");
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ results: [] }),
+      });
+
+      await provider.search("my search query");
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "https://api.keenable.ai/v1/search",
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            "Content-Type": "application/json",
+            "X-API-Key": "test-api-key",
+          }),
+        }),
+      );
+      const body = JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body);
+      expect(body).toEqual({ query: "my search query" });
+    });
+
+    it("should only log at debug level when debug is enabled", async () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ results: [] }),
+      });
+
+      await new KeenableSearchProvider("test-api-key").search("quiet");
+      expect(warnSpy).not.toHaveBeenCalled();
+
+      await new KeenableSearchProvider("test-api-key", true).search("debug me");
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("[KeenableSearch:debug]"),
+        expect.stringContaining("debug me"),
+      );
+      expect(JSON.stringify(warnSpy.mock.calls)).not.toContain("test-api-key");
 
       warnSpy.mockRestore();
     });
