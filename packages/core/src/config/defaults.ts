@@ -49,6 +49,7 @@ export const SEARCH_PROVIDERS = [
   "bing",
   "parallel-api",
   "exa-api",
+  "keenable-api",
 ] as const;
 export type SearchProviderName = (typeof SEARCH_PROVIDERS)[number];
 
@@ -145,6 +146,7 @@ export interface PiloConfig {
   search_provider?: SearchProviderName;
   parallel_api_key?: string;
   exa_api_key?: string;
+  keenable_api_key?: string;
 
   // Tabstack Configuration
   tabstack_api_key?: string;
@@ -226,6 +228,7 @@ export interface PiloConfigResolved {
   search_provider: SearchProviderName;
   parallel_api_key?: string;
   exa_api_key?: string;
+  keenable_api_key?: string;
 
   // Tabstack Configuration
   tabstack_api_key?: string;
@@ -759,6 +762,14 @@ export const FIELDS: Record<ConfigKey, FieldDef> = {
     placeholder: "key",
     env: ["EXA_API_KEY"],
     description: "Exa API key for search",
+    category: "search",
+  },
+  keenable_api_key: {
+    type: "string",
+    cli: "--keenable-api-key",
+    placeholder: "key",
+    env: ["KEENABLE_API_KEY"],
+    description: "Keenable API key for search",
     category: "search",
   },
 
