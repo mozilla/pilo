@@ -405,8 +405,6 @@ new PlaywrightBrowser({
   headless: boolean,
   blockAds: boolean,
   blockResources: ["image", "stylesheet", "font", "media", "manifest"],
-  pwEndpoint: "ws://remote-browser:9222",
-  pwCdpEndpoint: "ws://remote-browser:9222", // CDP endpoint for chromium browsers
 });
 
 // Advanced usage with full Playwright control
@@ -426,6 +424,26 @@ new PlaywrightBrowser({
   },
 });
 ```
+
+### Attach to a remote browser
+
+A Playwright browser server started with `chromium.launchServer()` exposes a Playwright WebSocket endpoint. Pass that URL as `pwEndpoint`.
+
+For a Chromium browser that exposes the Chrome DevTools Protocol over WebSocket, use `pwCdpEndpoint`. Pass the full browser-level URL, including any required path or query. For an example of obtaining a hosted CDP endpoint, see the [Cloudbrowser connection guide](https://cloudbrowser.tv/docs/connections).
+
+```javascript
+const endpoint = process.env.BROWSER_CDP_URL;
+if (!endpoint) {
+  throw new Error("Set BROWSER_CDP_URL to the browser's CDP WebSocket URL.");
+}
+
+const browser = new PlaywrightBrowser({
+  browser: "chromium",
+  pwCdpEndpoint: endpoint,
+});
+```
+
+Each `PlaywrightBrowser` starts a fresh browser context and page. To seed cookies or local storage in that context, pass `contextOptions.storageState`. Keep an authenticated endpoint out of source files and logs.
 
 ## Evaluation System (Internal Only)
 
