@@ -358,11 +358,11 @@ importers:
   packages/server:
     dependencies:
       '@hono/node-server':
-        specifier: ^2.1.0
-        version: 2.1.0(hono@4.13.21)
+        specifier: ^2.1.6
+        version: 2.1.6(hono@4.13.21)
       '@hono/node-ws':
         specifier: ^1.3.0
-        version: 1.3.1(@hono/node-server@2.1.0(hono@4.13.21))(hono@4.13.21)
+        version: 1.3.1(@hono/node-server@2.1.6(hono@4.13.21))(hono@4.13.21)
       '@hono/sentry':
         specifier: ^1.2.2
         version: 1.2.2(hono@4.13.21)
@@ -1021,11 +1021,11 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  '@hono/node-server@2.1.0':
-    resolution: {integrity: sha512-XovyyCCnBzW+zKu+z/zq8hwNs4KOR5rEMAOxo2f40Q5xoOI37IMm6MIg2COOUtUApo0i6850MTBKH2u4QLGIqg==}
+  '@hono/node-server@2.1.6':
+    resolution: {integrity: sha512-p/KH9MnfNcsm3sR6x4lNgm5j+QN4Et8srKredl9DZfXiyZ1UQ3aQ2YVpFLbqktYN5JI+DB+VZFKM2PqE5hLKjQ==}
     engines: {node: '>=20'}
     peerDependencies:
-      hono: ^4
+      hono: ^4 || ^5.0.0-0
 
   '@hono/node-ws@1.3.1':
     resolution: {integrity: sha512-vo/MwCnpJAVHBkGzWjCJ28wF45fYHAfbPZcH2rodZODHtch2GHA94KtMfusmVycTUtsLAsaNsHhtY6P8X3RQsA==}
@@ -5231,13 +5231,13 @@ snapshots:
       protobufjs: 7.6.5
       yargs: 17.7.3
 
-  '@hono/node-server@2.1.0(hono@4.13.21)':
+  '@hono/node-server@2.1.6(hono@4.13.21)':
     dependencies:
       hono: 4.13.21
 
-  '@hono/node-ws@1.3.1(@hono/node-server@2.1.0(hono@4.13.21))(hono@4.13.21)':
+  '@hono/node-ws@1.3.1(@hono/node-server@2.1.6(hono@4.13.21))(hono@4.13.21)':
     dependencies:
-      '@hono/node-server': 2.1.0(hono@4.13.21)
+      '@hono/node-server': 2.1.6(hono@4.13.21)
       hono: 4.13.21
       ws: 8.23.1
     transitivePeerDependencies:
