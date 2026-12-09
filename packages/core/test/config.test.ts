@@ -165,6 +165,7 @@ describe("ConfigManager", () => {
         "executable_path",
         "headless",
         "block_ads",
+        "enable_tabs",
         "block_resources",
         "proxy",
         "proxy_username",

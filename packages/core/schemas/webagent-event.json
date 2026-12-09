@@ -3186,6 +3186,31 @@
       ],
       "type": "object"
     },
+    "TabOpenedEventData": {
+      "additionalProperties": false,
+      "description": "Event data when a managed browser tab opens",
+      "properties": {
+        "iterationId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "number"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "iterationId",
+        "tabId",
+        "timestamp",
+        "url"
+      ],
+      "type": "object"
+    },
     "TaskAbortedEventData": {
       "additionalProperties": false,
       "description": "Event data when a task is aborted",
@@ -3995,6 +4020,23 @@
             },
             "type": {
               "const": "browser:navigated",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "data": {
+              "$ref": "#/definitions/TabOpenedEventData"
+            },
+            "type": {
+              "const": "browser:tab_opened",
               "type": "string"
             }
           },

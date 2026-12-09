@@ -630,6 +630,7 @@ export class WebAgent {
       providerConfig: this.providerConfig,
       abortSignal: this.abortSignal,
       approvedRefs: approvedRefs ?? undefined,
+      onTabChanged: () => approvedRefs?.clear(),
       agentFilledRefs,
       operationalRefs,
       firewall: withTrustedStartHost(this.firewall, this.callerStartHostUrl),
@@ -1134,6 +1135,12 @@ export class WebAgent {
       currentPageInfo.url,
       compressedSnapshot,
       this.vision,
+      this.browser.tabs
+        ? redactSensitiveValues(
+            JSON.stringify(await this.browser.tabs.getTabs()),
+            this.sensitiveDataValues,
+          )
+        : undefined,
     );
 
     // Handle vision mode with screenshots
@@ -1491,6 +1498,7 @@ export class WebAgent {
     "webSearch",
     "fill",
     "get_link_url",
+    "list_tabs",
   ]);
 
   private static shouldRefreshPageSnapshotAfterAction(action: string): boolean {

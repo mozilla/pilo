@@ -165,6 +165,7 @@ describe("WebAgentEventEmitter", () => {
         "browser:action_started",
         "browser:action_completed",
         "browser:navigated",
+        "browser:tab_opened",
         "browser:screenshot_captured",
         "browser:screenshot_captured_image",
         "system:debug_compression",

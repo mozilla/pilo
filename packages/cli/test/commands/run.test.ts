@@ -214,6 +214,13 @@ describe("CLI Run Command", () => {
       });
     });
 
+    it("passes the explicit tab opt-in to Playwright", async () => {
+      await command.parseAsync(["test task", "--enable-tabs"], { from: "user" });
+      expect(mockPlaywrightBrowser).toHaveBeenCalledWith(
+        expect.objectContaining({ enableTabs: true }),
+      );
+    });
+
     it("should execute with minimal options", async () => {
       const args = ["test task"];
       await command.parseAsync(args, { from: "user" });
@@ -223,6 +230,7 @@ describe("CLI Run Command", () => {
         expect.objectContaining({
           browser: "firefox",
           blockAds: true,
+          enableTabs: false,
           blockResources: ["media", "manifest"],
           pwEndpoint: undefined,
           headless: false,

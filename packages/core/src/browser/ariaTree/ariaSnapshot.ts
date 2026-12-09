@@ -485,10 +485,10 @@ function renderAriaTree(root: AriaNode, counter: RefCounter): string {
     if (ariaNode.description) key += ` [description=${JSON.stringify(ariaNode.description)}]`;
 
     // Assign ref only for visible, interactable elements.
-    // SECURITY: Refs are counter-generated ("E1", "E2", ...) — never from external input,
+    // SECURITY: Refs use an internal tab prefix and counter ("E1" or "T1:E1"), never external input,
     // since they're used in CSS attribute selectors for element lookup.
     if (nodeReceivesPointerEvents(ariaNode)) {
-      const ref = "E" + ++counter.value;
+      const ref = (counter.prefix ?? "E") + ++counter.value;
       const cursor = hasPointerCursor(ariaNode) ? " [cursor=pointer]" : "";
       key += ` [ref=${ref}]${cursor}`;
       ariaNode.element?.setAttribute("data-pilo-ref", ref);

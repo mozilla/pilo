@@ -253,6 +253,7 @@ async function executeRunCommand(task: string, options: any): Promise<void> {
         channel: options.channel ?? cfg.channel,
         executablePath: options.executablePath ?? cfg.executable_path,
         blockAds: options.blockAds ?? cfg.block_ads,
+        enableTabs: options.enableTabs ?? cfg.enable_tabs,
         blockResources,
         headless: options.headless ?? cfg.headless,
         proxyServer: options.proxy ?? cfg.proxy,

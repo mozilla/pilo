@@ -22,6 +22,26 @@ Pilo is the open-source automation engine behind [Tabstack](https://tabstack.ai)
 
 - Join `#tabstack` on the [Mozilla AI Discord](https://discord.gg/mozillaai)
 
+## Browser tabs (opt-in)
+
+Playwright browsers can track popups and new tabs when `enableTabs: true` is passed to
+`new PlaywrightBrowser(...)`. For the CLI, use `pilo run "<task>" --enable-tabs` or
+`PILO_ENABLE_TABS=true`. The server accepts `enableTabs: true` in the task request.
+The default remains single-tab behavior. BiDi and extension backends do not expose
+this capability.
+
+The agent sees tab IDs, URLs, titles and the active marker in every page snapshot,
+with `list_tabs`, `switch_tab` and `close_tab` tools. Opening a tab leaves the original
+tab active. Element refs include their tab ID; after switching, use the new snapshot's
+refs. Switching clears form approvals and fill provenance, and uses the same destination
+hostname policy as `goto` (including for fallback to a previously visited tab).
+
+Closing the active tab returns to the most recently visited open tab. The agent must
+keep one visited tab open. If that tab is closed externally, the agent can select an
+open tab explicitly. Temporary search tabs stay outside this inventory. Up to ten
+managed tabs can remain open; additional tabs are closed. New tabs emit
+`browser:tab_opened` with `tabId` and `url`.
+
 ## Requirements
 
 - **[Node.js 22+](https://nodejs.org/)** - JavaScript runtime
