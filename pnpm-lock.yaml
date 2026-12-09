@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  zod: 4.3.6
+  zod: 4.6.6
   shell-quote: '>=1.8.4'
   undici: '>=7.28.0'
   tmp: '>=0.2.6'
@@ -16,25 +16,25 @@ importers:
     dependencies:
       '@ai-sdk/google':
         specifier: ^4.0.125
-        version: 4.0.125(zod@4.3.6)
+        version: 4.0.125(zod@4.6.6)
       '@ai-sdk/google-vertex':
         specifier: ^5.0.145
-        version: 5.0.145(zod@4.3.6)
+        version: 5.0.145(zod@4.6.6)
       '@ai-sdk/openai':
         specifier: ^4.0.122
-        version: 4.0.122(zod@4.3.6)
+        version: 4.0.122(zod@4.6.6)
       '@ai-sdk/openai-compatible':
         specifier: ^3.0.94
-        version: 3.0.94(zod@4.3.6)
+        version: 3.0.94(zod@4.6.6)
       '@ghostery/adblocker-playwright':
         specifier: ^2.18.2
         version: 2.18.2(playwright@1.62.1)
       '@openrouter/ai-sdk-provider':
         specifier: ^3.1.0
-        version: 3.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 3.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       ai:
         specifier: ^7.0.181
-        version: 7.0.181(zod@4.3.6)
+        version: 7.0.181(zod@4.6.6)
       chalk:
         specifier: ^6.0.0
         version: 6.0.0
@@ -55,7 +55,7 @@ importers:
         version: 6.0.1
       ollama-ai-provider-v2:
         specifier: ^4.1.0
-        version: 4.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 4.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       playwright:
         specifier: 1.62.1
         version: 1.62.1
@@ -66,8 +66,8 @@ importers:
         specifier: ^10.8.0
         version: 10.9.0(jiti@2.7.0)
       zod:
-        specifier: 4.3.6
-        version: 4.3.6
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       esbuild:
         specifier: ^0.28.2
@@ -105,25 +105,25 @@ importers:
     devDependencies:
       '@ai-sdk/google':
         specifier: ^4.0.125
-        version: 4.0.125(zod@4.3.6)
+        version: 4.0.125(zod@4.6.6)
       '@ai-sdk/google-vertex':
         specifier: ^5.0.145
-        version: 5.0.145(zod@4.3.6)
+        version: 5.0.145(zod@4.6.6)
       '@ai-sdk/openai':
         specifier: ^4.0.122
-        version: 4.0.122(zod@4.3.6)
+        version: 4.0.122(zod@4.6.6)
       '@ai-sdk/openai-compatible':
         specifier: ^3.0.94
-        version: 3.0.94(zod@4.3.6)
+        version: 3.0.94(zod@4.6.6)
       '@openrouter/ai-sdk-provider':
         specifier: ^3.1.0
-        version: 3.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 3.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.11
       ollama-ai-provider-v2:
         specifier: ^4.1.0
-        version: 4.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 4.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -138,28 +138,28 @@ importers:
     dependencies:
       '@ai-sdk/google':
         specifier: ^4.0.125
-        version: 4.0.125(zod@4.3.6)
+        version: 4.0.125(zod@4.6.6)
       '@ai-sdk/google-vertex':
         specifier: ^5.0.145
-        version: 5.0.145(zod@4.3.6)
+        version: 5.0.145(zod@4.6.6)
       '@ai-sdk/openai':
         specifier: ^4.0.122
-        version: 4.0.122(zod@4.3.6)
+        version: 4.0.122(zod@4.6.6)
       '@ai-sdk/openai-compatible':
         specifier: ^3.0.94
-        version: 3.0.94(zod@4.3.6)
+        version: 3.0.94(zod@4.6.6)
       '@ghostery/adblocker-playwright':
         specifier: ^2.18.2
         version: 2.18.2(playwright@1.62.1)
       '@openrouter/ai-sdk-provider':
         specifier: ^3.1.0
-        version: 3.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 3.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       '@tabstack/sdk':
         specifier: ^2.3.0
         version: 2.6.1
       ai:
         specifier: ^7.0.181
-        version: 7.0.181(zod@4.3.6)
+        version: 7.0.181(zod@4.6.6)
       chalk:
         specifier: ^6.0.0
         version: 6.0.0
@@ -180,7 +180,7 @@ importers:
         version: 6.0.1
       ollama-ai-provider-v2:
         specifier: ^4.1.0
-        version: 4.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 4.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       playwright:
         specifier: 1.62.1
         version: 1.62.1
@@ -191,8 +191,8 @@ importers:
         specifier: ^8.23.0
         version: 8.23.1
       zod:
-        specifier: 4.3.6
-        version: 4.3.6
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@opentelemetry/api':
         specifier: ^1.10.0
@@ -235,13 +235,13 @@ importers:
     dependencies:
       '@ai-sdk/google':
         specifier: ^4.0.125
-        version: 4.0.125(zod@4.3.6)
+        version: 4.0.125(zod@4.6.6)
       '@ai-sdk/openai':
         specifier: ^4.0.122
-        version: 4.0.122(zod@4.3.6)
+        version: 4.0.122(zod@4.6.6)
       '@openrouter/ai-sdk-provider':
         specifier: ^3.1.0
-        version: 3.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 3.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       '@radix-ui/react-dropdown-menu':
         specifier: ^2.1.24
         version: 2.1.24(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -280,7 +280,7 @@ importers:
         version: 4.0.0(react@19.3.1)
       ollama-ai-provider-v2:
         specifier: ^4.1.0
-        version: 4.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)
+        version: 4.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       pilo-core:
         specifier: workspace:*
         version: link:../core
@@ -419,49 +419,49 @@ packages:
     resolution: {integrity: sha512-7morlNCmT6Qt3Af/QgxAGaeAUXu+W3LvGIvtxL+P8jRs+5Sq7kfH9A8M8FCB9wibzuhDqtLdy6I8tb9qJqGOug==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/gateway@4.0.154':
     resolution: {integrity: sha512-7noB6L/iZ55MRey35rrcbB/J+rAeyRafhJP6G/+/CkOSHxrcdFeMEbtvdIuXTr5S+AAMMQpka+xnD4zVwn04Sw==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/google-vertex@5.0.145':
     resolution: {integrity: sha512-cC8FM7OziVrO9Xtd51e5bUUIz+W1YMIkIai6iNiUEGM8tIl4f8A2MEGFm3/UHtcSmOd8STZdVaVby6GdWi8ueg==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/google@4.0.125':
     resolution: {integrity: sha512-d8PxoRobCgocjwj0n0T9nOELHCmsTnUCqyvBva5c/DK474bxlGxJoy+1da2zqLwjjlFwzk9c2m6AK3srkkFuUQ==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/openai-compatible@3.0.94':
     resolution: {integrity: sha512-UY2AE3/QT110AMpiBoBOBXlUJJG8NAL61y8yID6X8dPe9RjRy9QPfW9XdrifEnTOEM5MdEJP+A4Mf+NTJ93g4A==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/openai@4.0.122':
     resolution: {integrity: sha512-8Q2DX7Fte5Sgt5jl/3B9vJFWO3LQQjgr/ErfDpdNdR5e20UC6RCHLXJ/MRhjLV2mMZkKBahV8DoYxBXgMCKGPA==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/provider-utils@5.0.83':
     resolution: {integrity: sha512-5lInsmNnh64eKi2L3fQjPy5VnV2y69lwyGnZ3vfz82Tlkgy8pWsvYueUrSJGxi8gXOM67jB9tN7LtDjjEFsNLQ==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/provider-utils@5.0.88':
     resolution: {integrity: sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/provider@4.0.39':
     resolution: {integrity: sha512-jRvAhvW23+TeMGVCME2WGejP/TjzyDg7TplUep3t8HcEYnC2/8zqhCy9RRrjjVs1ljcygABZ8pQ21MbCRdF01w==}
@@ -1178,7 +1178,7 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       ai: ^7.0.0
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
@@ -2280,7 +2280,7 @@ packages:
     resolution: {integrity: sha512-b38KYt7tb/dZkujHZTlLWmhohj2bVbWsZQwAJ8Lt6O2hC8saFfIUEFl1U3RwS8tbQ3cL9nAUpeJiiwhsHuBT3w==}
     engines: {node: '>=22'}
     peerDependencies:
-      zod: 4.3.6
+      zod: 4.6.6
 
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
@@ -3670,7 +3670,7 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       ai: ^7.0.0
-      zod: 4.3.6
+      zod: 4.6.6
 
   on-exit-leak-free@2.1.2:
     resolution: {integrity: sha512-0eJJY6hXLGf1udHwfNftBqH+g73EU4B504nZeKpz1sYRKafAghwxEJunB2O7rDZkL4PGfsMVnTXZ2EjibbqcsA==}
@@ -4662,8 +4662,8 @@ packages:
   zip-dir@2.0.0:
     resolution: {integrity: sha512-uhlsJZWz26FLYXOD6WVuq+fIcZ3aBPGo/cFdiLlv3KNwpa52IF3ISV8fLhQLiqVu5No3VhlqlgthN6gehil1Dg==}
 
-  zod@4.3.6:
-    resolution: {integrity: sha512-rftlrkhHZOcjDwkGlnUtZZkvaPHCsDATp4pGpuOOMDaTdDDXF91wuVDJoWoPsKX/3YPQ5fHuF3STjcYyKr+Qhg==}
+  zod@4.6.6:
+    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
 
   zustand@5.0.14:
     resolution: {integrity: sha512-/8tAspM5LMPr28b3fwLYrtdj77ECpfZviaP75CMTnwO8ISyaE4GDIG/9rDDYq/cH9D2Xw2A2RXglLInmVBQB/g==}
@@ -4692,64 +4692,64 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@ai-sdk/anthropic@4.0.107(zod@4.3.6)':
+  '@ai-sdk/anthropic@4.0.107(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.83(zod@4.3.6)
-      zod: 4.3.6
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.6)
+      zod: 4.6.6
 
-  '@ai-sdk/gateway@4.0.154(zod@4.3.6)':
+  '@ai-sdk/gateway@4.0.154(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.83(zod@4.3.6)
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.6)
       '@vercel/oidc': 3.2.0
-      zod: 4.3.6
+      zod: 4.6.6
 
-  '@ai-sdk/google-vertex@5.0.145(zod@4.3.6)':
+  '@ai-sdk/google-vertex@5.0.145(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/anthropic': 4.0.107(zod@4.3.6)
-      '@ai-sdk/google': 4.0.125(zod@4.3.6)
-      '@ai-sdk/openai-compatible': 3.0.94(zod@4.3.6)
+      '@ai-sdk/anthropic': 4.0.107(zod@4.6.6)
+      '@ai-sdk/google': 4.0.125(zod@4.6.6)
+      '@ai-sdk/openai-compatible': 3.0.94(zod@4.6.6)
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.83(zod@4.3.6)
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.6)
       google-auth-library: 11.3.4
-      zod: 4.3.6
+      zod: 4.6.6
     transitivePeerDependencies:
       - supports-color
 
-  '@ai-sdk/google@4.0.125(zod@4.3.6)':
+  '@ai-sdk/google@4.0.125(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.83(zod@4.3.6)
-      zod: 4.3.6
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.6)
+      zod: 4.6.6
 
-  '@ai-sdk/openai-compatible@3.0.94(zod@4.3.6)':
+  '@ai-sdk/openai-compatible@3.0.94(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.83(zod@4.3.6)
-      zod: 4.3.6
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.6)
+      zod: 4.6.6
 
-  '@ai-sdk/openai@4.0.122(zod@4.3.6)':
+  '@ai-sdk/openai@4.0.122(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.83(zod@4.3.6)
-      zod: 4.3.6
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.6)
+      zod: 4.6.6
 
-  '@ai-sdk/provider-utils@5.0.83(zod@4.3.6)':
+  '@ai-sdk/provider-utils@5.0.83(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
       '@standard-schema/spec': 1.1.0
       '@workflow/serde': 4.1.0
       eventsource-parser: 3.1.1
-      zod: 4.3.6
+      zod: 4.6.6
 
-  '@ai-sdk/provider-utils@5.0.88(zod@4.3.6)':
+  '@ai-sdk/provider-utils@5.0.88(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
       '@standard-schema/spec': 1.1.0
       '@workflow/serde': 4.1.0
       eventsource-parser: 3.1.1
-      zod: 4.3.6
+      zod: 4.6.6
 
   '@ai-sdk/provider@4.0.39':
     dependencies:
@@ -5294,10 +5294,10 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@openrouter/ai-sdk-provider@3.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6)':
+  '@openrouter/ai-sdk-provider@3.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)':
     dependencies:
-      ai: 7.0.181(zod@4.3.6)
-      zod: 4.3.6
+      ai: 7.0.181(zod@4.6.6)
+      zod: 4.6.6
 
   '@opentelemetry/api@1.10.0': {}
 
@@ -6318,12 +6318,12 @@ snapshots:
 
   agent-base@9.0.0: {}
 
-  ai@7.0.181(zod@4.3.6):
+  ai@7.0.181(zod@4.6.6):
     dependencies:
-      '@ai-sdk/gateway': 4.0.154(zod@4.3.6)
+      '@ai-sdk/gateway': 4.0.154(zod@4.6.6)
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.83(zod@4.3.6)
-      zod: 4.3.6
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.6)
+      zod: 4.6.6
 
   ajv@6.15.0:
     dependencies:
@@ -7641,12 +7641,12 @@ snapshots:
 
   ohash@2.0.12: {}
 
-  ollama-ai-provider-v2@4.1.0(ai@7.0.181(zod@4.3.6))(zod@4.3.6):
+  ollama-ai-provider-v2@4.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6):
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.88(zod@4.3.6)
-      ai: 7.0.181(zod@4.3.6)
-      zod: 4.3.6
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.6)
+      ai: 7.0.181(zod@4.6.6)
+      zod: 4.6.6
 
   on-exit-leak-free@2.1.2: {}
 
@@ -8658,7 +8658,7 @@ snapshots:
       async: 3.2.6
       jszip: 3.10.2
 
-  zod@4.3.6: {}
+  zod@4.6.6: {}
 
   zustand@5.0.14(@types/react@19.3.0)(react@19.3.1):
     optionalDependencies:
