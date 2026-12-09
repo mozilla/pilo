@@ -81,7 +81,8 @@ export interface PiloTaskRequest {
   logger?: "console" | "json";
 
   // Search configuration overrides
-  searchProvider?: "none" | "duckduckgo" | "google" | "bing" | "parallel-api" | "exa-api";
+  searchProvider?:
+    "none" | "duckduckgo" | "google" | "bing" | "parallel-api" | "exa-api" | "keenable-api";
 
   // Tabstack configuration overrides
   tabstackApiKey?: string;
@@ -282,6 +283,18 @@ export function validateTaskRequest(
       }),
     };
   }
+  if (effectiveSearchProvider === "keenable-api" && !serverConfig.keenable_api_key) {
+    return {
+      status: 400,
+      response: createErrorResponse({
+        message:
+          "keenable-api search provider requires KEENABLE_API_KEY to be configured on the server",
+        code: "MISSING_SEARCH_API_KEY",
+        reason: "INVALID_REQUEST",
+        phase: "setup",
+      }),
+    };
+  }
 
   try {
     getAIProviderInfo();
@@ -387,7 +400,9 @@ export async function runTask(options: TaskRunnerOptions): Promise<TaskExecution
         ? serverConfig.exa_api_key
         : searchProvider === "parallel-api"
           ? serverConfig.parallel_api_key
-          : undefined,
+          : searchProvider === "keenable-api"
+            ? serverConfig.keenable_api_key
+            : undefined,
     tabstackApiKey: body.tabstackApiKey ?? serverConfig.tabstack_api_key,
     tabstackApiUrl: serverConfig.tabstack_api_url,
   };
