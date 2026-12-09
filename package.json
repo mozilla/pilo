@@ -62,12 +62,12 @@
     "commander": "^15.0.0",
     "cross-fetch": "^4.1.0",
     "eventemitter3": "^5.0.4",
-    "liquidjs": "^10.28.0",
+    "liquidjs": "^10.29.0",
     "nanoid": "^6.0.1",
     "ollama-ai-provider-v2": "^4.1.0",
     "playwright": "1.62.1",
     "turndown": "^7.2.2",
-    "web-ext": "^10.6.0",
+    "web-ext": "^10.8.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
