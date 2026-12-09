@@ -12,22 +12,22 @@
     "pilo": "tsx src/cli.ts"
   },
   "dependencies": {
-    "@inquirer/prompts": "^8.5.2",
+    "@inquirer/prompts": "^8.8.1",
     "chalk": "^6.0.0",
     "commander": "^15.0.0",
     "pilo-core": "workspace:*",
     "web-ext": "^10.8.0"
   },
   "devDependencies": {
-    "@ai-sdk/google": "^4.0.39",
-    "@ai-sdk/google-vertex": "^5.0.48",
-    "@ai-sdk/openai": "^4.0.36",
-    "@ai-sdk/openai-compatible": "^3.0.28",
-    "@openrouter/ai-sdk-provider": "^3.0.0",
-    "@types/node": "^26.4.0",
-    "ollama-ai-provider-v2": "^4.0.1",
-    "tsx": "^4.23.13",
+    "@ai-sdk/google": "^4.0.125",
+    "@ai-sdk/google-vertex": "^5.0.145",
+    "@ai-sdk/openai": "^4.0.122",
+    "@ai-sdk/openai-compatible": "^3.0.94",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "@types/node": "^26.6.6",
+    "ollama-ai-provider-v2": "^4.1.0",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.1"
   }
 }
