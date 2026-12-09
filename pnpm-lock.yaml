@@ -48,8 +48,8 @@ importers:
         specifier: ^5.0.4
         version: 5.0.4
       liquidjs:
-        specifier: ^10.28.0
-        version: 10.28.0
+        specifier: ^10.29.0
+        version: 10.31.0
       nanoid:
         specifier: ^6.0.1
         version: 6.0.1
@@ -173,8 +173,8 @@ importers:
         specifier: ^5.0.4
         version: 5.0.4
       liquidjs:
-        specifier: ^10.28.0
-        version: 10.28.0
+        specifier: ^10.29.0
+        version: 10.31.0
       nanoid:
         specifier: ^6.0.1
         version: 6.0.1
@@ -3455,8 +3455,8 @@ packages:
       canvas:
         optional: true
 
-  liquidjs@10.28.0:
-    resolution: {integrity: sha512-b6tmBXYMQTuGPnM5vB0CuZMo5kvmKMtSB/gvUWP6RFn2pIB5s+bJkBfIyJnattkc5bgeAiflrZVptx3iaLLioQ==}
+  liquidjs@10.31.0:
+    resolution: {integrity: sha512-6yfvjC3XjxwKDeT/nrHXNlz2bO62RM+bHtbadf4f3o1nGkCQbBfWKh8rg1WIPfc59Te4BJOpY337GvmfaizeHA==}
     engines: {node: '>=16'}
     hasBin: true
 
@@ -7468,7 +7468,7 @@ snapshots:
       htmlparser2: 10.1.0
       uhyphen: 0.2.0
 
-  liquidjs@10.28.0:
+  liquidjs@10.31.0:
     dependencies:
       commander: 10.0.1
 
