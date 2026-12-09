@@ -12,12 +12,11 @@ AI-powered web automation that lets you control browsers using natural language.
 
 ## About Tabstack
 
-Pilo is part of [Tabstack](https://tabstack.ai), Mozilla's browsing infrastructure for AI agents. Tabstack provides the web execution layer that enables AI agents to automate workflows and turn web content into clean, structured data.
+Pilo is the open-source automation engine behind [Tabstack](https://tabstack.ai) Automate. Tabstack lets your model research live sources, extract the data it needs, and automate web tasks, without you building its web stack. Never trained on. Private by default. Built by Mozilla.
 
 **Learn more:**
 
 - [Tabstack Website](https://tabstack.ai)
-- [Introduction to Tabstack](https://tabstack.ai/blog/intro-browsing-infrastructure-ai-agents)
 
 **Community:**
 
@@ -405,8 +404,6 @@ new PlaywrightBrowser({
   headless: boolean,
   blockAds: boolean,
   blockResources: ["image", "stylesheet", "font", "media", "manifest"],
-  pwEndpoint: "ws://remote-browser:9222",
-  pwCdpEndpoint: "ws://remote-browser:9222", // CDP endpoint for chromium browsers
 });
 
 // Advanced usage with full Playwright control
@@ -427,6 +424,26 @@ new PlaywrightBrowser({
 });
 ```
 
+### Attach to a remote browser
+
+A Playwright browser server started with `chromium.launchServer()` exposes a Playwright WebSocket endpoint. Pass that URL as `pwEndpoint`.
+
+For a Chromium browser that exposes the Chrome DevTools Protocol over WebSocket, use `pwCdpEndpoint`. Pass the full browser-level URL, including any required path or query. For an example of obtaining a hosted CDP endpoint, see the [Cloudbrowser connection guide](https://cloudbrowser.tv/docs/connections).
+
+```javascript
+const endpoint = process.env.BROWSER_CDP_URL;
+if (!endpoint) {
+  throw new Error("Set BROWSER_CDP_URL to the browser's CDP WebSocket URL.");
+}
+
+const browser = new PlaywrightBrowser({
+  browser: "chromium",
+  pwCdpEndpoint: endpoint,
+});
+```
+
+Each `PlaywrightBrowser` starts a fresh browser context and page. To seed cookies or local storage in that context, pass `contextOptions.storageState`. Keep an authenticated endpoint out of source files and logs.
+
 ## Evaluation System (Internal Only)
 
 Pilo includes an automated evaluation system that tests changes against the WebVoyager benchmark. Push to an `evals/**` branch to trigger evaluation runs:
@@ -441,7 +458,7 @@ git checkout -b evals/partial/my-experiment
 git push origin evals/partial/my-experiment
 ```
 
-Results appear as commit status checks with links to detailed HTML reports. See [pilo-evals-judge/docs/pilo-evaluations.md](https://github.com/Mozilla-Ocho/pilo-evals-judge/blob/main/docs/pilo-evaluations.md) for complete documentation.
+Results appear as commit status checks with links to detailed HTML reports. See [ichabod-evals/docs/pilo-evaluations.md](https://github.com/Mozilla-Ocho/ichabod-evals/blob/main/docs/pilo-evaluations.md) for complete documentation.
 
 ## Configuration Reference
 
@@ -477,6 +494,12 @@ Results appear as commit status checks with links to detailed HTML reports. See 
 | `--bypass-csp`                  | Bypass Content Security Policy                             | false                   | `--bypass-csp`                             |
 | `--tabstack-api-key <key>`      | Tabstack API key for cloud extraction tools                | -                       | `--tabstack-api-key your-key`              |
 | `--tabstack-api-url <url>`      | Tabstack API base URL                                      | https://api.tabstack.ai | `--tabstack-api-url http://localhost:8080` |
+
+### Repetition Detection
+
+Repeated clicks can advance a calendar or pager while keeping the same button identity. A newly observed URL or accessibility snapshot resets the click repetition count; returning to a state already visited during the same repeated-click sequence does not. Regenerated element refs and ARIA `timer` / `marquee` regions are excluded from the comparison.
+
+Other actions retain action/value-based repetition checks. Page-state progress is a heuristic: changing content outside the excluded regions can still appear as progress. `--max-iterations` remains the overall task limit.
 
 ### Environment Variables
 
@@ -575,3 +598,7 @@ For developer setup, workspace commands, and contribution guidelines, see [CONTR
 ## Contributing
 
 Contributions welcome! Please read our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
+
+## Feedback
+
+Found a bug in Pilo or have an idea? [Open an issue](https://github.com/mozilla/pilo/issues/new/choose) here. For problems with the hosted Tabstack API, SDKs, CLI, or docs, use [tabstack-feedback](https://github.com/Mozilla-Ocho/tabstack-feedback/issues/new/choose). Never paste API keys or personal data.

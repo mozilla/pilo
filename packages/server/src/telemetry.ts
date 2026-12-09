@@ -18,10 +18,12 @@ export function initTelemetry(): (() => Promise<void>) | undefined {
       [ATTR_SERVICE_NAME]: serviceName,
     }),
     traceExporter: new OTLPTraceExporter(),
-    metricReader: new PeriodicExportingMetricReader({
-      exporter: new OTLPMetricExporter(),
-      exportIntervalMillis: metricIntervalMs,
-    }),
+    metricReaders: [
+      new PeriodicExportingMetricReader({
+        exporter: new OTLPMetricExporter(),
+        exportIntervalMillis: metricIntervalMs,
+      }),
+    ],
   });
 
   sdk.start();
