@@ -415,6 +415,10 @@ export class WebAgent {
       throw new Error("exa_api_key is required when search_provider is 'exa-api'");
     }
 
+    if (this.searchProvider === "keenable-api" && !this.searchApiKey) {
+      throw new Error("keenable_api_key is required when search_provider is 'keenable-api'");
+    }
+
     // Initialize services
     this.compressor = new SnapshotCompressor();
     this.eventEmitter = options.eventEmitter ?? new WebAgentEventEmitter();

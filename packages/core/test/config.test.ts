@@ -200,6 +200,7 @@ describe("ConfigManager", () => {
         "search_provider",
         "parallel_api_key",
         "exa_api_key",
+        "keenable_api_key",
         "tabstack_api_key",
         "tabstack_api_url",
         "upload_allowed_paths",

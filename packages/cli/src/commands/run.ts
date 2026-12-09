@@ -355,7 +355,9 @@ async function executeRunCommand(task: string, options: any): Promise<void> {
           ? cfg.exa_api_key
           : searchProvider === "parallel-api"
             ? cfg.parallel_api_key
-            : undefined,
+            : searchProvider === "keenable-api"
+              ? (options.keenableApiKey ?? cfg.keenable_api_key)
+              : undefined,
       tabstackApiKey: options.tabstackApiKey ?? cfg.tabstack_api_key,
       tabstackApiUrl: options.tabstackApiUrl ?? cfg.tabstack_api_url,
       trustedHostnames: options.trustedHostnames ?? cfg.trusted_hostnames,
