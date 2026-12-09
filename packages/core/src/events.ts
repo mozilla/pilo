@@ -537,6 +537,8 @@ export type AutomateStreamEvent =
   | { type: "done"; data: StreamDoneEventData }
   | { type: "error"; data: StreamErrorEventData };
 
+const webAgentEventNames = new Set<string>(Object.values(WebAgentEventType));
+
 /**
  * Event emitter for WebAgent events
  */
@@ -545,6 +547,17 @@ export class WebAgentEventEmitter extends EventEmitter {
    * Override emit to also trigger wildcard listeners
    */
   emit(event: string | symbol, ...args: any[]): boolean {
+    const data = args[0];
+    if (
+      typeof event === "string" &&
+      webAgentEventNames.has(event) &&
+      data &&
+      typeof data === "object" &&
+      typeof data.timestamp !== "number"
+    ) {
+      args[0] = { ...data, timestamp: Date.now() };
+    }
+
     const result = super.emit(event, ...args);
     // Also emit to wildcard listeners if this isn't already a wildcard event
     if (event !== "*") {

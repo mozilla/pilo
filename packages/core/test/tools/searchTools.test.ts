@@ -52,7 +52,7 @@ describe("Search Tools", () => {
     });
 
     it("should have correct input schema", () => {
-      const schema = tools.webSearch.inputSchema as {
+      const schema = tools.webSearch.inputSchema as unknown as {
         safeParse: (input: unknown) => { success: boolean };
       };
       expect(schema).toBeDefined();
