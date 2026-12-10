@@ -163,6 +163,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+type TemporaryTabScope = { pages: Set<Page>; closing: boolean };
+
 export class PlaywrightBrowser implements AriaBrowser {
   public browserName: string;
   public channel: string | undefined;
@@ -179,7 +181,8 @@ export class PlaywrightBrowser implements AriaBrowser {
       this.page = page;
     },
   );
-  private readonly temporaryPages = new WeakSet<Page>();
+  private readonly temporaryScopes = new WeakMap<Page, TemporaryTabScope>();
+  private readonly pendingPageClassifications = new Set<Promise<void>>();
   private readonly openingTemporaryPages = new Set<Promise<Page>>();
 
   get tabs(): PlaywrightTabs | undefined {
@@ -235,7 +238,13 @@ export class PlaywrightBrowser implements AriaBrowser {
     this.onCdpEndpointConnected = options.onCdpEndpointConnected;
   }
 
+  private assertBrowserConnected(): void {
+    if (this.browser && !this.browser.isConnected())
+      throw new BrowserDisconnectedError("Browser connection closed");
+  }
+
   private throwNoActivePage(): never {
+    this.assertBrowserConnected();
     if (this.tabs && this.context)
       throw new BrowserActionException(
         "page",
@@ -411,16 +420,18 @@ export class PlaywrightBrowser implements AriaBrowser {
       const context = this.context;
       context.on("page", (page) => {
         const pending = [...this.openingTemporaryPages];
-        void Promise.allSettled(pending)
-          .then(async () => {
-            const opener = await page.opener();
-            if (opener && this.temporaryPages.has(opener)) this.temporaryPages.add(page);
-            if (this.context === context && !this.temporaryPages.has(page))
-              this.tabManager.register(page);
-          })
-          .catch(() => {
-            void page.close().catch(() => {});
-          });
+        const classification = Promise.allSettled(pending).then(async () => {
+          const opener = await page.opener();
+          const scope =
+            this.temporaryScopes.get(page) ??
+            (opener ? this.temporaryScopes.get(opener) : undefined);
+          if (scope) this.trackTemporaryPage(page, scope);
+          else if (this.context === context) this.tabManager.register(page);
+        });
+        this.pendingPageClassifications.add(classification);
+        void classification
+          .catch(() => page.close().catch(() => {}))
+          .finally(() => this.pendingPageClassifications.delete(classification));
       });
     }
   }
@@ -762,18 +773,21 @@ export class PlaywrightBrowser implements AriaBrowser {
   }
 
   async getUrl(): Promise<string> {
+    if (!this.page) this.assertBrowserConnected();
     if (!this.page && this.tabs && this.context) return "about:blank";
     if (!this.page) this.throwNoActivePage();
     return this.page.url();
   }
 
   async getTitle(): Promise<string> {
+    if (!this.page) this.assertBrowserConnected();
     if (!this.page && this.tabs && this.context) return "No active tab";
     if (!this.page) this.throwNoActivePage();
     return this.page.title();
   }
 
   async getTreeWithRefs(): Promise<string> {
+    if (!this.page) this.assertBrowserConnected();
     if (!this.page && this.tabs && this.context)
       return "No active tab. Use list_tabs and switch_tab, or abort if no tabs remain.";
     if (!this.page) this.throwNoActivePage();
@@ -1482,15 +1496,26 @@ export class PlaywrightBrowser implements AriaBrowser {
     );
   }
 
+  /** Keep descendants in their temporary operation, including after their opener closes. */
+  private trackTemporaryPage(page: Page, scope: TemporaryTabScope): void {
+    if (this.temporaryScopes.has(page)) return;
+    this.temporaryScopes.set(page, scope);
+    scope.pages.add(page);
+    page.on("close", () => scope.pages.delete(page));
+    // Preserve ownership even if an opener closes before context-level classification.
+    page.on("popup", (popup) => this.trackTemporaryPage(popup, scope));
+    if (scope.closing || scope.pages.size > 10) void page.close().catch(() => {});
+  }
+
   /**
-   * Runs a function in an temporary tab, then closes it.
-   * Main page state is preserved. Useful for "side quest" operations like search.
+   * Run a side quest without affecting the managed inventory, then close its pages.
    */
   async runInTemporaryTab<T>(fn: (tab: TemporaryTab) => Promise<T>): Promise<T> {
     if (!this.context) throw new Error("Browser not started");
 
+    const scope: TemporaryTabScope = { pages: new Set(), closing: false };
     const opening = this.context.newPage().then((page) => {
-      this.temporaryPages.add(page);
+      this.trackTemporaryPage(page, scope);
       return page;
     });
     this.openingTemporaryPages.add(opening);
@@ -1515,11 +1540,12 @@ export class PlaywrightBrowser implements AriaBrowser {
 
       return await fn(tab);
     } finally {
-      try {
-        await tempPage.close();
-      } catch {
-        // Ignore close errors to avoid masking the original error from fn()
-      }
+      scope.closing = true;
+      // Drain already-announced popups before closing their openers. Late descendants
+      // inherit the closing scope and are closed as soon as they are classified.
+      await Promise.allSettled([...this.pendingPageClassifications]);
+      await Promise.allSettled([...scope.pages].map((page) => page.close()));
+      await Promise.allSettled([...this.pendingPageClassifications]);
     }
   }
 

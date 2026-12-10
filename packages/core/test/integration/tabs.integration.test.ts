@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
-import type { BrowserContext } from "playwright";
+import type { BrowserContext, Browser } from "playwright";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { PlaywrightBrowser } from "../../src/browser/playwrightBrowser.js";
@@ -61,13 +61,20 @@ describe.skipIf(process.env.PILO_TABS_INTEGRATION !== "1")(
           return;
         }
         res.setHeader("Content-Type", "text/html; charset=utf-8");
+        if (url.pathname === "/temporary-root" || url.pathname === "/temporary-child") {
+          const target =
+            url.pathname === "/temporary-root" ? "/temporary-child" : "/temporary-leaf";
+          res.end(`<title>Temporary popup</title><script>window.open('${target}')</script>`);
+          return;
+        }
+
         if (url.pathname === "/child") {
           res.end(
             `<title>Popup result 440</title><h1>Popup result 440</h1><img src="/image.png"><form><label>Email<input name="email" autocomplete="email"></label><button type="button" onclick="window.opener.postMessage('signed-in','*');window.close()">Authorize</button></form>`,
           );
         } else
           res.end(
-            `<title>Parent 440</title><h1>Parent 440</h1><p id="status">Signed out</p><script>addEventListener('message',e=>{if(e.data==='signed-in')document.querySelector('#status').textContent='Signed in';})</script><a href="/child">Same tab</a><a target="_blank" href="/child">Open result</a><a target="_blank" href="/redirect">Redirect popup</a><button onclick="window.open('/child')">Open popup</button><form><label>Email<input name="email" autocomplete="email"></label><button type="button">Parent action</button></form>`,
+            `<title>Parent 440</title><h1>Parent 440</h1><p id="status">Signed out</p><script>addEventListener('message',e=>{if(e.data==='signed-in')document.querySelector('#status').textContent='Signed in';})</script><a href="/child">Same tab</a><a target="_blank" href="/child">Open result</a><a target="_blank" href="/redirect">Redirect popup</a><button onclick="window.open('/child')">Open popup</button><button onclick="for(let i=0;i<5;i++)window.open('/child')">Open many</button>${url.searchParams.has("auto") ? "<script>window.open('/child')</script>" : ""}<form><label>Email<input name="email" autocomplete="email"></label><button type="button">Parent action</button></form>`,
           );
       });
       server.listen(0, "127.0.0.1");
@@ -78,6 +85,38 @@ describe.skipIf(process.env.PILO_TABS_INTEGRATION !== "1")(
       server.close();
       await once(server, "close");
     });
+    function scriptedModel(action: (prompt: unknown) => Promise<ReturnType<typeof call>>) {
+      return new MockLanguageModelV4({
+        doGenerate: async ({ tools }) => ({
+          content: [
+            tools?.some((tool) => tool.name === "create_plan")
+              ? call("create_plan", {
+                  successCriteria: "Fixture completed",
+                  plan: "Exercise tab lifecycle",
+                })
+              : call("validate_task", {
+                  taskAssessment: "Fixture completed",
+                  completionQuality: "complete",
+                }),
+          ],
+          finishReason,
+          usage,
+          warnings: [],
+        }),
+        doStream: async ({ prompt }) => ({
+          stream: simulateReadableStream({
+            chunks: [
+              { type: "stream-start" as const, warnings: [] },
+              await action(prompt),
+              { type: "finish" as const, finishReason, usage },
+            ],
+            initialDelayInMs: null,
+            chunkDelayInMs: null,
+          }),
+        }),
+      });
+    }
+
     function makeBrowser(enableTabs = true) {
       return new PlaywrightBrowser({
         browser: "chromium",
@@ -234,6 +273,159 @@ describe.skipIf(process.env.PILO_TABS_INTEGRATION !== "1")(
         expect([approvedRefs.size, agentFilledRefs.size, operationalRefs.size]).toEqual([0, 0, 0]);
       });
     }, 20_000);
+
+    it.each([false, true])(
+      "cleans up nested temporary popups when callback failure is %s",
+      async (fail) => {
+        await withBrowser(async (browser) => {
+          const context = Reflect.get(browser, "context") as BrowserContext;
+          const operation = browser.runInTemporaryTab(async (tab) => {
+            await tab.goto(`${base}/temporary-root`);
+            await expect.poll(() => context.pages().length).toBe(4);
+            expect(await browser.tabs!.getTabs()).toHaveLength(1);
+            if (fail) throw new Error("temporary callback failed");
+          });
+          if (fail) await expect(operation).rejects.toThrow("temporary callback failed");
+          else await operation;
+          await expect.poll(() => context.pages().length).toBe(1);
+          expect(await browser.tabs!.getTabs()).toHaveLength(1);
+        });
+      },
+      20_000,
+    );
+
+    it("forwards a starting page's popup before the first model action", async () => {
+      const browser = makeBrowser();
+      const eventEmitter = new WebAgentEventEmitter();
+      const opened: unknown[] = [];
+      eventEmitter.on(WebAgentEventType.BROWSER_TAB_OPENED, (event) => opened.push(event));
+      let observedAtFirstAction = 0;
+      const model = scriptedModel(async () => {
+        observedAtFirstAction = opened.length;
+        return call("done", { result: "Startup popup observed" });
+      });
+      const agent = new WebAgent(browser, {
+        providerConfig: { model },
+        eventEmitter,
+        maxIterations: 4,
+        vision: false,
+        debug: false,
+      });
+      try {
+        expect(
+          (await agent.execute("Observe startup popup", { startingUrl: `${base}/?auto=1` }))
+            .success,
+        ).toBe(true);
+        expect(await browser.tabs!.getTabs()).toHaveLength(2);
+        expect(observedAtFirstAction).toBe(1);
+      } finally {
+        await agent.close();
+      }
+    }, 20_000);
+
+    it("closes five distinct background tabs without a false repetition abort", async () => {
+      const browser = makeBrowser();
+      let step = 0;
+      const model = scriptedModel(async () => {
+        if (step++ === 0) {
+          const ref = (await browser.getTreeWithRefs())
+            .split("\n")
+            .find((line) => line.includes('"Open many"'))
+            ?.match(/ref=([^\]]+)/)?.[1];
+          return call("click", { ref });
+        }
+        if (step <= 6) return call("close_tab", { tabId: `T${step}` });
+        return call("done", { result: "Closed five background tabs" });
+      });
+      const agent = new WebAgent(browser, {
+        providerConfig: { model },
+        maxIterations: 12,
+        vision: false,
+        debug: false,
+      });
+      try {
+        const result = await agent.execute("Close five background tabs", { startingUrl: base });
+        expect(result.success).toBe(true);
+        expect(result.finalAnswer).toBe("Closed five background tabs");
+        expect(await browser.tabs!.getTabs()).toHaveLength(1);
+      } finally {
+        await agent.close();
+      }
+    }, 25_000);
+
+    it("restarts a disconnected browser and keeps redirect policy and popup events active", async () => {
+      class DisconnectingBrowser extends PlaywrightBrowser {
+        private disconnectNextSnapshot = false;
+        private disconnectedOnce = false;
+        override async performAction(
+          ...args: Parameters<PlaywrightBrowser["performAction"]>
+        ): Promise<void> {
+          await super.performAction(...args);
+          if (!this.disconnectedOnce) this.disconnectNextSnapshot = true;
+        }
+        override async getTreeWithRefs(): Promise<string> {
+          if (this.disconnectNextSnapshot) {
+            this.disconnectNextSnapshot = false;
+            this.disconnectedOnce = true;
+            // Close the real transport between actions; do not patch page state or throw a fake error.
+            await (Reflect.get(this, "browser") as Browser).close();
+          }
+          return super.getTreeWithRefs();
+        }
+      }
+      const browser = new DisconnectingBrowser({
+        browser: "chromium",
+        headless: true,
+        enableTabs: true,
+        blockAds: false,
+        executablePath: process.env.PILO_CHROMIUM_EXECUTABLE,
+      });
+      const eventEmitter = new WebAgentEventEmitter();
+      const reconnected: unknown[] = [];
+      const opened: unknown[] = [];
+      eventEmitter.on(WebAgentEventType.BROWSER_RECONNECTED, (event) => reconnected.push(event));
+      eventEmitter.on(WebAgentEventType.BROWSER_TAB_OPENED, (event) => opened.push(event));
+      let step = 0;
+      const model = scriptedModel(async (prompt) => {
+        if (step < 2) {
+          const name = step++ === 0 ? "Parent action" : "Redirect popup";
+          const ref = (await browser.getTreeWithRefs())
+            .split("\n")
+            .find((line) => line.includes(`"${name}"`))
+            ?.match(/ref=([^\]]+)/)?.[1];
+          return call("click", { ref });
+        }
+        if (step++ === 2) {
+          const tab = (await browser.tabs!.getTabs()).find((entry) =>
+            entry.url.includes("localhost:"),
+          );
+          if (!tab) throw new Error("Redirect popup missing after recovery");
+          return call("switch_tab", { tabId: tab.id });
+        }
+        expect(await browser.getTitle()).toBe("Parent 440");
+        expect(JSON.stringify(prompt)).toContain("Security policy blocked navigation");
+        return call("done", { result: "Recovered and blocked untrusted redirect" });
+      });
+      const agent = new WebAgent(browser, {
+        providerConfig: { model },
+        eventEmitter,
+        maxIterations: 12,
+        vision: false,
+        debug: false,
+      });
+      try {
+        const result = await agent.execute("Recover browser and retain policy", {
+          startingUrl: base,
+        });
+        expect(result.success).toBe(true);
+        expect(reconnected).toHaveLength(1);
+        expect(opened).toHaveLength(1);
+        expect((await browser.tabs!.getTabs()).find((tab) => tab.isActive)?.id).toBe("T2");
+      } finally {
+        await agent.close();
+      }
+    }, 30_000);
+
     it("completes an OAuth-style popup using the real WebAgent tool loop", async () => {
       const browser = makeBrowser();
       const eventEmitter = new WebAgentEventEmitter();

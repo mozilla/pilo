@@ -1574,6 +1574,73 @@ describe("WebAgent", () => {
   });
 
   describe("browser disconnect classification", () => {
+    it.each(['quote"canary', "back\\slash-canary", "line\nbreak-canary"])(
+      "redacts snapshot tab fields before serialization: %j",
+      async (secret) => {
+        Object.assign(mockBrowser, {
+          tabs: {
+            getTabs: async () => [
+              {
+                id: "T2",
+                title: `prefix ${secret}`,
+                url: `https://example.com/${secret}`,
+                isActive: false,
+              },
+            ],
+            switchTab: vi.fn(),
+            closeTab: vi.fn(),
+          },
+        });
+        (webAgent as any).sensitiveDataValues = new Set([secret]);
+        await (webAgent as any).addPageSnapshot((webAgent as any).initializeExecutionState());
+        const prompt = (webAgent as any).messages.at(-1).content;
+        expect(prompt).not.toContain(JSON.stringify(secret).slice(1, -1));
+        expect(prompt).toContain("prefix [hidden]");
+      },
+    );
+
+    it("reinstalls tab policy, event forwarding and provenance cleanup before reconnect navigation", async () => {
+      const clearProvenance = vi.fn();
+      const tabs = {
+        getTabs: vi.fn(async () => []),
+        switchTab: vi.fn(),
+        closeTab: vi.fn(),
+        checkNavigation: undefined as ((url: string) => void) | undefined,
+        onTabOpened: undefined as
+          | ((tab: { id: string; url: string; title: string; isActive: boolean }) => void)
+          | undefined,
+        onActiveTabChanged: clearProvenance as (() => void) | undefined,
+      };
+      Object.assign(mockBrowser, { tabs });
+      (webAgent as any).callerStartHostUrl = "https://example.com";
+      (webAgent as any).url = "https://example.com";
+      mockBrowser.shutdown = vi.fn(async () => {
+        tabs.checkNavigation = undefined;
+        tabs.onTabOpened = undefined;
+        tabs.onActiveTabChanged = undefined;
+      });
+      mockBrowser.goto = vi.fn(async () => {
+        expect(tabs.checkNavigation).toBeTypeOf("function");
+        expect(() => tabs.checkNavigation!("https://untrusted.test")).toThrow();
+        tabs.onTabOpened?.({
+          id: "T2",
+          url: "https://example.com/child",
+          title: "Child",
+          isActive: false,
+        });
+      });
+      const opened = vi.fn();
+      eventEmitter.on(WebAgentEventType.BROWSER_TAB_OPENED, opened);
+      await (webAgent as any).handleBrowserDisconnect(
+        "test",
+        new BrowserDisconnectedError("lost"),
+        (webAgent as any).initializeExecutionState(),
+      );
+      expect(opened).toHaveBeenCalledOnce();
+      expect(tabs.onActiveTabChanged).toBe(clearProvenance);
+      expect(clearProvenance).toHaveBeenCalled();
+    });
+
     it("getCurrentPageInfo throws BrowserDisconnectedError when browser unavailable and no page cached", async () => {
       mockBrowser.getTitle = vi
         .fn()

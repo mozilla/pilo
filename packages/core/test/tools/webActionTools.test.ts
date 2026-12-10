@@ -1730,6 +1730,30 @@ describe("tab tool capability and policy", () => {
     expect(result.tabs).toContain("<EXTERNAL-CONTENT");
     expect(result.tabs).toContain("untrusted external data");
   });
+  it.each(['quote"canary', "back\\slash-canary", "line\nbreak-canary"])(
+    "redacts raw tab fields before JSON escaping: %j",
+    async (secret) => {
+      const { tabs, context, tools } = setup();
+      context.sensitiveValues = new Set([secret]);
+      tabs.getTabs.mockResolvedValue([
+        {
+          id: "T2",
+          title: `prefix ${secret}`,
+          url: `https://example.com/${secret}`,
+          isActive: false,
+        },
+      ]);
+      const result = await tools.list_tabs.execute({});
+      expect(result.tabs).not.toContain(JSON.stringify(secret).slice(1, -1));
+      expect(result.tabs).toContain("prefix [hidden]");
+    },
+  );
+  it("includes tab IDs in the action value consumed by repetition detection", async () => {
+    const { tools, context } = setup();
+    context.firewall.trustedHostnames.add("untrusted.test");
+    expect(await tools.switch_tab.execute({ tabId: "T2" })).toMatchObject({ value: "T2" });
+    expect(await tools.close_tab.execute({ tabId: "T3" })).toMatchObject({ value: "T3" });
+  });
   it("blocks an untrusted destination without clearing active-tab approvals", async () => {
     const { tools, approvals, eventEmitter } = setup();
     const blocked = vi.fn();
