@@ -3,11 +3,6 @@ name: ssdlc-sbom
 on:
   release:
     types: [published]
-  push:
-    branches:
-      - "release/**" #if triggering on branches, update to your specific branch pattern
-    tags:
-      - "release/**" #if triggering on tags, update to your specific tag pattern
   workflow_dispatch:
 
 permissions:
