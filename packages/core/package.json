@@ -37,7 +37,7 @@
     "@ai-sdk/openai-compatible": "^3.0.94",
     "@ghostery/adblocker-playwright": "^2.18.2",
     "@openrouter/ai-sdk-provider": "^3.1.0",
-    "@tabstack/sdk": "^2.3.0",
+    "@tabstack/sdk": "^2.9.0",
     "ai": "^7.0.181",
     "chalk": "^6.0.0",
     "commander": "^15.0.0",
