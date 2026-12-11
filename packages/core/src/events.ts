@@ -546,7 +546,7 @@ export class WebAgentEventEmitter extends EventEmitter {
   /**
    * Override emit to also trigger wildcard listeners
    */
-  emit(event: string | symbol, ...args: any[]): boolean {
+  override emit(event: string | symbol, ...args: any[]): boolean {
     const data = args[0];
     if (
       typeof event === "string" &&
