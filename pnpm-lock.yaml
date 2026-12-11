@@ -155,8 +155,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0(ai@7.0.181(zod@4.6.6))(zod@4.6.6)
       '@tabstack/sdk':
-        specifier: ^2.3.0
-        version: 2.6.1
+        specifier: ^2.9.0
+        version: 2.9.0
       ai:
         specifier: ^7.0.181
         version: 7.0.181(zod@4.6.6)
@@ -1965,8 +1965,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@tabstack/sdk@2.6.1':
-    resolution: {integrity: sha512-n65NT/wTSP7r25nJU/GAQqx2wg2OGkorgoxppJ7xIxjPxq1hRqlja40wn2RsZnVne0kc2gvkBg9Q4cMxureeMg==}
+  '@tabstack/sdk@2.9.0':
+    resolution: {integrity: sha512-tyQZ5nIM4t445VfsniLW6kV3anL8hD362lc6JYXvEC51nbqI7DCkldOG7EgqLgfL1jWJ4IGbYPB7I0IV2zjetA==}
 
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
@@ -6002,7 +6002,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tabstack/sdk@2.6.1': {}
+  '@tabstack/sdk@2.9.0': {}
 
   '@tailwindcss/node@4.3.3':
     dependencies:
