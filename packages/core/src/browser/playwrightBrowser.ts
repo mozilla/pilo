@@ -160,6 +160,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+type TemporaryTabScope = {
+  pages: Set<Page>;
+  closing: boolean;
+  closingPages: WeakSet<Page>;
+  pendingCloses: Set<Promise<void>>;
+};
+
 export class PlaywrightBrowser implements AriaBrowser {
   public browserName: string;
   public channel: string | undefined;
@@ -167,6 +174,7 @@ export class PlaywrightBrowser implements AriaBrowser {
   private context: BrowserContext | null = null;
   private page: Page | null = null;
   private blocker: PlaywrightBlocker | null = null;
+  private readonly temporaryScopes = new WeakMap<Page, TemporaryTabScope>();
 
   // Timeout for page load and element actions (configurable)
   private readonly actionTimeoutMs: number;
@@ -385,7 +393,7 @@ export class PlaywrightBrowser implements AriaBrowser {
    */
   private async setupPageBlocking(page: Page): Promise<void> {
     if (this.blocker) {
-      this.blocker.enableBlockingInPage(page);
+      await this.blocker.enableBlockingInPage(page);
     }
 
     if (this.options.blockResources && this.options.blockResources.length > 0) {
@@ -1421,18 +1429,96 @@ export class PlaywrightBrowser implements AriaBrowser {
     );
   }
 
+  /** Keep descendants in their temporary operation, including after their opener closes. */
+  private trackTemporaryPage(page: Page, scope: TemporaryTabScope): void {
+    if (this.temporaryScopes.has(page)) return;
+    this.temporaryScopes.set(page, scope);
+    scope.pages.add(page);
+    page.on("close", () => scope.pages.delete(page));
+    // Keep tracking descendants even if their opener has already closed.
+    page.on("popup", (popup) => this.trackTemporaryPage(popup, scope));
+    if (scope.closing || scope.pages.size > 10) this.closeTemporaryPage(page, scope);
+  }
+
+  private queueTemporaryClose(scope: TemporaryTabScope, close: () => Promise<unknown>): void {
+    const pending = Promise.resolve()
+      .then(close)
+      .then(
+        () => {},
+        () => {},
+      );
+    scope.pendingCloses.add(pending);
+    void pending.finally(() => scope.pendingCloses.delete(pending));
+  }
+
+  private closeTemporaryPage(page: Page, scope: TemporaryTabScope): void {
+    if (scope.closingPages.has(page)) return;
+    scope.closingPages.add(page);
+    this.queueTemporaryClose(scope, () => page.close());
+  }
+
+  /** Chromium announces targets before network responses; Playwright page/popup events do not. */
+  private async observeTemporaryTargets(page: Page, scope: TemporaryTabScope) {
+    const browser = this.browser;
+    if (!browser || browser.browserType().name() !== "chromium") return;
+    const session = await browser.newBrowserCDPSession();
+    try {
+      const pageSession = await this.context!.newCDPSession(page);
+      let root: string;
+      try {
+        root = (await pageSession.send("Target.getTargetInfo")).targetInfo.targetId;
+      } finally {
+        await pageSession.detach();
+      }
+      const targets = new Set([root]);
+      const destroyed = new Set<string>();
+      const closing = new Set<string>();
+      const closeTarget = (targetId: string) => {
+        if (targetId === root || destroyed.has(targetId) || closing.has(targetId)) return;
+        closing.add(targetId);
+        this.queueTemporaryClose(scope, () => session.send("Target.closeTarget", { targetId }));
+      };
+      session.on("Target.targetCreated", ({ targetInfo }) => {
+        if (targetInfo.type !== "page" || !targetInfo.openerId || !targets.has(targetInfo.openerId))
+          return;
+        targets.add(targetInfo.targetId);
+        if (scope.closing || targets.size - destroyed.size > 10) closeTarget(targetInfo.targetId);
+      });
+      session.on("Target.targetDestroyed", ({ targetId }) => {
+        if (targets.has(targetId)) destroyed.add(targetId);
+      });
+      await session.send("Target.setDiscoverTargets", { discover: true });
+      return {
+        closePendingPopups: () => {
+          for (const targetId of targets) closeTarget(targetId);
+        },
+        dispose: () => session.detach().catch(() => {}),
+      };
+    } catch (error) {
+      await session.detach().catch(() => {});
+      throw error;
+    }
+  }
+
   /**
-   * Runs a function in an temporary tab, then closes it.
-   * Main page state is preserved. Useful for "side quest" operations like search.
+   * Run a side quest, then close its page and any descendant popups.
    */
   async runInTemporaryTab<T>(fn: (tab: TemporaryTab) => Promise<T>): Promise<T> {
     if (!this.context) throw new Error("Browser not started");
 
+    const scope: TemporaryTabScope = {
+      pages: new Set(),
+      closing: false,
+      closingPages: new WeakSet(),
+      pendingCloses: new Set(),
+    };
     const tempPage = await this.context.newPage();
+    this.trackTemporaryPage(tempPage, scope);
     tempPage.setDefaultTimeout(this.actionTimeoutMs);
-    await this.setupPageBlocking(tempPage);
-
+    let observer: Awaited<ReturnType<PlaywrightBrowser["observeTemporaryTargets"]>>;
     try {
+      observer = await this.observeTemporaryTargets(tempPage, scope);
+      await this.setupPageBlocking(tempPage);
       const tab: TemporaryTab = {
         goto: async (url: string) => {
           await tempPage.goto(url, { waitUntil: "domcontentloaded" });
@@ -1445,11 +1531,12 @@ export class PlaywrightBrowser implements AriaBrowser {
 
       return await fn(tab);
     } finally {
-      try {
-        await tempPage.close();
-      } catch {
-        // Ignore close errors to avoid masking the original error from fn()
-      }
+      scope.closing = true;
+      observer?.closePendingPopups();
+      for (const page of scope.pages) this.closeTemporaryPage(page, scope);
+      // Closing an opener can reveal another popup. Drain until no close remains pending.
+      while (scope.pendingCloses.size) await Promise.all([...scope.pendingCloses]);
+      await observer?.dispose();
     }
   }
 
