@@ -1989,6 +1989,11 @@ export class WebAgent {
     await this.browser.start();
   }
 
+  private async restartBrowser(): Promise<void> {
+    await this.browser.shutdown();
+    await this.browser.start();
+  }
+
   /**
    * Navigate to the starting URL with retry on recoverable errors.
    * On failure, restarts the browser and tries again.
@@ -2021,8 +2026,7 @@ export class WebAgent {
           );
 
           // Restart browser for a fresh connection
-          await this.browser.shutdown();
-          await this.browser.start();
+          await this.restartBrowser();
         }
       }
     }
@@ -2224,10 +2228,8 @@ export class WebAgent {
         console.warn(`[WebAgent] Browser disconnected mid-task: ${error.message}`);
         console.warn(`[WebAgent] Restarting on next CDP endpoint...`);
 
-        await this.browser.shutdown();
-
-        // Throws a hard (non-RecoverableError) if all endpoints are exhausted
-        await this.browser.start();
+        // Throws a hard (non-RecoverableError) if all endpoints are exhausted.
+        await this.restartBrowser();
 
         // Navigate to the original starting URL — not currentPage.url.
         // The new browser has no prior session state; we need a coherent starting point.

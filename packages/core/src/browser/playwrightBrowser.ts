@@ -160,6 +160,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+type TemporaryTabScope = { pages: Set<Page>; closing: boolean };
+
 export class PlaywrightBrowser implements AriaBrowser {
   public browserName: string;
   public channel: string | undefined;
@@ -167,6 +169,7 @@ export class PlaywrightBrowser implements AriaBrowser {
   private context: BrowserContext | null = null;
   private page: Page | null = null;
   private blocker: PlaywrightBlocker | null = null;
+  private readonly temporaryScopes = new WeakMap<Page, TemporaryTabScope>();
 
   // Timeout for page load and element actions (configurable)
   private readonly actionTimeoutMs: number;
@@ -385,7 +388,7 @@ export class PlaywrightBrowser implements AriaBrowser {
    */
   private async setupPageBlocking(page: Page): Promise<void> {
     if (this.blocker) {
-      this.blocker.enableBlockingInPage(page);
+      await this.blocker.enableBlockingInPage(page);
     }
 
     if (this.options.blockResources && this.options.blockResources.length > 0) {
@@ -1421,18 +1424,29 @@ export class PlaywrightBrowser implements AriaBrowser {
     );
   }
 
+  /** Keep descendants in their temporary operation, including after their opener closes. */
+  private trackTemporaryPage(page: Page, scope: TemporaryTabScope): void {
+    if (this.temporaryScopes.has(page)) return;
+    this.temporaryScopes.set(page, scope);
+    scope.pages.add(page);
+    page.on("close", () => scope.pages.delete(page));
+    // Keep tracking descendants even if their opener has already closed.
+    page.on("popup", (popup) => this.trackTemporaryPage(popup, scope));
+    if (scope.closing || scope.pages.size > 10) void page.close().catch(() => {});
+  }
+
   /**
-   * Runs a function in an temporary tab, then closes it.
-   * Main page state is preserved. Useful for "side quest" operations like search.
+   * Run a side quest, then close its page and any descendant popups.
    */
   async runInTemporaryTab<T>(fn: (tab: TemporaryTab) => Promise<T>): Promise<T> {
     if (!this.context) throw new Error("Browser not started");
 
+    const scope: TemporaryTabScope = { pages: new Set(), closing: false };
     const tempPage = await this.context.newPage();
+    this.trackTemporaryPage(tempPage, scope);
     tempPage.setDefaultTimeout(this.actionTimeoutMs);
-    await this.setupPageBlocking(tempPage);
-
     try {
+      await this.setupPageBlocking(tempPage);
       const tab: TemporaryTab = {
         goto: async (url: string) => {
           await tempPage.goto(url, { waitUntil: "domcontentloaded" });
@@ -1445,11 +1459,9 @@ export class PlaywrightBrowser implements AriaBrowser {
 
       return await fn(tab);
     } finally {
-      try {
-        await tempPage.close();
-      } catch {
-        // Ignore close errors to avoid masking the original error from fn()
-      }
+      scope.closing = true;
+      // Late descendants inherit the closing scope and are closed immediately.
+      await Promise.allSettled([...scope.pages].map((page) => page.close()));
     }
   }
 
