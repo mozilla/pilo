@@ -3,7 +3,7 @@
  */
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createServer, type Server } from "node:http";
+import { createServer, type Server, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import type { BrowserContext, Browser } from "playwright";
@@ -45,6 +45,8 @@ describe.skipIf(process.env.PILO_TABS_INTEGRATION !== "1")(
     let server: Server;
     let base: string;
     let imageRequests = 0;
+    let slowResponse: ServerResponse | undefined;
+    let requestedSlow: (() => void) | undefined;
     beforeAll(async () => {
       server = createServer((req, res) => {
         const url = new URL(req.url!, "http://localhost");
@@ -61,6 +63,20 @@ describe.skipIf(process.env.PILO_TABS_INTEGRATION !== "1")(
           return;
         }
         res.setHeader("Content-Type", "text/html; charset=utf-8");
+        if (url.pathname === "/slow") {
+          slowResponse = res;
+          requestedSlow?.();
+          return;
+        }
+        if (url.pathname === "/delayed-root") {
+          const target = url.searchParams.get("mode") === "self-close" ? "/self-closing" : "/slow";
+          res.end(`<script>window.open('${target}')</script>`);
+          return;
+        }
+        if (url.pathname === "/self-closing") {
+          res.end("<script>window.open('/slow');window.close()</script>");
+          return;
+        }
         if (url.pathname === "/temporary-root" || url.pathname === "/temporary-child") {
           const target =
             url.pathname === "/temporary-root" ? "/temporary-child" : "/temporary-leaf";
@@ -140,6 +156,39 @@ describe.skipIf(process.env.PILO_TABS_INTEGRATION !== "1")(
         await browser.shutdown();
       }
     }
+
+    it.each(["cleanup", "self-close"])(
+      "keeps delayed temporary descendants out of inventory when the opener closes via %s",
+      async (mode) => {
+        await withBrowser(async (browser) => {
+          const inspector = await (
+            Reflect.get(browser, "browser") as Browser
+          ).newBrowserCDPSession();
+          const pageCount = async () =>
+            (await inspector.send("Target.getTargets")).targetInfos.filter((t) => t.type === "page")
+              .length;
+          const slowRequested = new Promise<void>((resolve) => {
+            requestedSlow = resolve;
+          });
+          try {
+            await browser.runInTemporaryTab(async (tab) => {
+              await tab.goto(`${base}/delayed-root?mode=${mode}`);
+              await slowRequested;
+            });
+            await expect.poll(pageCount).toBe(1);
+            slowResponse?.end("<title>Slow response</title>");
+            expect(await browser.tabs!.getTabs()).toHaveLength(1);
+            expect(await browser.getTitle()).toBe("Parent 440");
+          } finally {
+            slowResponse?.end();
+            slowResponse = undefined;
+            requestedSlow = undefined;
+            await inspector.detach();
+          }
+        });
+      },
+      20_000,
+    );
 
     it.each(["Open result", "Open popup"])(
       "discovers %s without auto-switch, then switches and returns on close",

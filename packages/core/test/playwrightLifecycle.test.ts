@@ -20,6 +20,32 @@ function browserFixture() {
 }
 
 describe("default Playwright temporary-page lifecycle", () => {
+  it("waits for a popup close that starts during opener cleanup", async () => {
+    const { browser, page } = browserFixture();
+    const child = pageFixture();
+    let finishClose!: () => void;
+    child.close.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishClose = resolve;
+        }),
+    );
+    page.close.mockImplementation(async () => {
+      page.emit("popup", child);
+      page.emit("close");
+    });
+    let completed = false;
+    const operation = browser
+      .runInTemporaryTab(async () => "finished")
+      .then(() => {
+        completed = true;
+      });
+    await vi.waitFor(() => expect(child.close).toHaveBeenCalledTimes(1));
+    expect(completed).toBe(false);
+    finishClose();
+    await operation;
+  });
+
   it("waits for ad blocking before invoking the operation", async () => {
     const { browser, page } = browserFixture();
     let markReady!: () => void;
