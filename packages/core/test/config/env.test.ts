@@ -45,3 +45,18 @@ describe("env: firewall fields", () => {
     expect(result.upload_allowed_paths).toBeUndefined();
   });
 });
+
+describe("env: tab capability", () => {
+  it("parses the opt-in without changing the default", () => {
+    const previous = process.env.PILO_ENABLE_TABS;
+    try {
+      process.env.PILO_ENABLE_TABS = "true";
+      expect(parseEnvConfig().enable_tabs).toBe(true);
+      process.env.PILO_ENABLE_TABS = "false";
+      expect(parseEnvConfig().enable_tabs).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.PILO_ENABLE_TABS;
+      else process.env.PILO_ENABLE_TABS = previous;
+    }
+  });
+});

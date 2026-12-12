@@ -101,7 +101,26 @@ export interface FormSubmissionContext {
 
 export type FormSubmissionTrigger = "click" | "enter";
 
+/** Optional capability: backends without tab support omit `tabs`. */
+export interface BrowserTab {
+  id: string;
+  url: string;
+  title: string;
+  isActive: boolean;
+}
+
+export interface BrowserTabController {
+  getTabs(): Promise<BrowserTab[]>;
+  switchTab(tabId: string): Promise<void>;
+  /** Agent policy guard, also applied to automatic fallback after a tab closes. */
+  checkNavigation?: (url: string) => void;
+  closeTab(tabId: string): Promise<void>;
+  onTabOpened?: (tab: BrowserTab) => void;
+  onActiveTabChanged?: () => void;
+}
+
 export interface AriaBrowser {
+  readonly tabs?: BrowserTabController;
   /** The name of the browser being used */
   browserName: string;
 

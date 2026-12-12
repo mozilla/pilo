@@ -44,6 +44,7 @@ export interface PiloTaskRequest {
   vision?: boolean;
   debug?: boolean;
   blockAds?: boolean;
+  enableTabs?: boolean;
   blockResources?: string[];
   pwEndpoint?: string;
   pwCdpEndpoint?: string;
@@ -352,6 +353,7 @@ export async function runTask(options: TaskRunnerOptions): Promise<TaskExecution
     executablePath: body.executablePath ?? serverConfig.executable_path,
     headless: body.headless ?? serverConfig.headless,
     blockAds: body.blockAds ?? serverConfig.block_ads,
+    enableTabs: body.enableTabs ?? serverConfig.enable_tabs,
     blockResources: (body.blockResources ??
       (serverConfig.block_resources ? serverConfig.block_resources.split(",") : undefined)) as
       Array<"image" | "stylesheet" | "font" | "media" | "manifest"> | undefined,

@@ -1718,3 +1718,23 @@ describe("PlaywrightBrowser", () => {
     });
   });
 });
+
+describe("tab empty-state disconnect regression", () => {
+  it.each(["getUrl", "getTitle", "getTreeWithRefs"] as const)(
+    "%s distinguishes a lost connection from a live empty tab state",
+    async (method) => {
+      const browser = new PlaywrightBrowser({ enableTabs: true });
+      Reflect.set(browser, "context", {});
+      Reflect.set(browser, "browser", { isConnected: () => false });
+      await expect(browser[method]()).rejects.toBeInstanceOf(BrowserDisconnectedError);
+    },
+  );
+  it("classifies actions without an active page as disconnected when the connection is lost", async () => {
+    const browser = new PlaywrightBrowser({ enableTabs: true });
+    Reflect.set(browser, "context", {});
+    Reflect.set(browser, "browser", { isConnected: () => false });
+    await expect(browser.performAction("T1:E1", PageAction.Click)).rejects.toBeInstanceOf(
+      BrowserDisconnectedError,
+    );
+  });
+});

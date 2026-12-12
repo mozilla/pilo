@@ -40,7 +40,7 @@ import {
   buildTaskValidationPrompt,
   buildValidationFeedbackPrompt,
 } from "./prompts.js";
-import { createWebActionTools } from "./tools/webActionTools.js";
+import { createWebActionTools, configureTabCallbacks } from "./tools/webActionTools.js";
 import { createSearchTools } from "./tools/searchTools.js";
 import { SearchService } from "./search/searchService.js";
 import { createPlanningTools } from "./tools/planningTools.js";
@@ -50,6 +50,7 @@ import { createInteractiveTools, ApprovedRefs } from "./tools/interactiveTools.j
 import { createTabstackClient } from "./tabstack/client.js";
 import type { UserDataCallback } from "./types/interactive.js";
 import { nanoid } from "nanoid";
+import { serializeTabInventory } from "./security/tabMetadata.js";
 import { getConfigDefaults, type SearchProviderName } from "./config/defaults.js";
 import {
   DEFAULT_GENERATION_MAX_TOKENS,
@@ -630,6 +631,7 @@ export class WebAgent {
       providerConfig: this.providerConfig,
       abortSignal: this.abortSignal,
       approvedRefs: approvedRefs ?? undefined,
+      onTabChanged: () => approvedRefs?.clear(),
       agentFilledRefs,
       operationalRefs,
       firewall: withTrustedStartHost(this.firewall, this.callerStartHostUrl),
@@ -1134,6 +1136,9 @@ export class WebAgent {
       currentPageInfo.url,
       compressedSnapshot,
       this.vision,
+      this.browser.tabs
+        ? serializeTabInventory(await this.browser.tabs.getTabs(), this.sensitiveDataValues)
+        : undefined,
     );
 
     // Handle vision mode with screenshots
@@ -1491,6 +1496,7 @@ export class WebAgent {
     "webSearch",
     "fill",
     "get_link_url",
+    "list_tabs",
   ]);
 
   private static shouldRefreshPageSnapshotAfterAction(action: string): boolean {
@@ -1987,6 +1993,26 @@ export class WebAgent {
     });
 
     await this.browser.start();
+    this.configureBrowserTabs();
+  }
+
+  private configureBrowserTabs(onTabChanged?: () => void): void {
+    configureTabCallbacks({
+      browser: this.browser,
+      eventEmitter: this.eventEmitter,
+      firewall: withTrustedStartHost(this.firewall, this.callerStartHostUrl),
+      interactive: Boolean(this.onUserDataRequired),
+      onTabChanged,
+    });
+  }
+
+  private async restartBrowser(): Promise<void> {
+    const clearTabState = this.browser.tabs?.onActiveTabChanged;
+    await this.browser.shutdown();
+    await this.browser.start();
+    // Restore before goto: load scripts can open popups immediately.
+    this.configureBrowserTabs(clearTabState);
+    clearTabState?.();
   }
 
   /**
@@ -2021,8 +2047,7 @@ export class WebAgent {
           );
 
           // Restart browser for a fresh connection
-          await this.browser.shutdown();
-          await this.browser.start();
+          await this.restartBrowser();
         }
       }
     }
@@ -2224,10 +2249,8 @@ export class WebAgent {
         console.warn(`[WebAgent] Browser disconnected mid-task: ${error.message}`);
         console.warn(`[WebAgent] Restarting on next CDP endpoint...`);
 
-        await this.browser.shutdown();
-
-        // Throws a hard (non-RecoverableError) if all endpoints are exhausted
-        await this.browser.start();
+        // Throws a hard (non-RecoverableError) if all endpoints are exhausted.
+        await this.restartBrowser();
 
         // Navigate to the original starting URL — not currentPage.url.
         // The new browser has no prior session state; we need a coherent starting point.

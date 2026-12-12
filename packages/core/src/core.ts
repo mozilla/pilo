@@ -7,6 +7,8 @@
 export { WebAgent } from "./webAgent.js";
 export type {
   AriaBrowser,
+  BrowserTab,
+  BrowserTabController,
   FileUploadConfig,
   FieldMetadata,
   FormSubmissionContext,
@@ -29,6 +31,7 @@ export type {
   TaskStartEventData,
   TaskCompleteEventData,
   PageNavigationEventData,
+  TabOpenedEventData,
   AgentStepEventData,
   ReasoningEventData,
   ExtractedDataEventData,

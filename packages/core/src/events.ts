@@ -38,6 +38,7 @@ export enum WebAgentEventType {
   BROWSER_ACTION_STARTED = "browser:action_started",
   BROWSER_ACTION_COMPLETED = "browser:action_completed",
   BROWSER_NAVIGATED = "browser:navigated",
+  BROWSER_TAB_OPENED = "browser:tab_opened",
   BROWSER_SCREENSHOT_CAPTURED = "browser:screenshot_captured",
   BROWSER_SCREENSHOT_CAPTURED_IMAGE = "browser:screenshot_captured_image",
 
@@ -235,8 +236,14 @@ export interface ToolExecutionErrorEventData extends WebAgentEventData {
 }
 
 /**
- * Event data when navigating to a page
+ * Event data when a managed browser tab opens
  */
+export interface TabOpenedEventData extends WebAgentEventData {
+  tabId: string;
+  url: string;
+}
+
+/** Event data when navigating to a page */
 export interface PageNavigationEventData extends WebAgentEventData {
   title: string;
   url: string;
@@ -453,6 +460,7 @@ export type WebAgentEvent =
   | { type: WebAgentEventType.BROWSER_ACTION_STARTED; data: ActionExecutionEventData }
   | { type: WebAgentEventType.BROWSER_ACTION_COMPLETED; data: ActionResultEventData }
   | { type: WebAgentEventType.BROWSER_NAVIGATED; data: PageNavigationEventData }
+  | { type: WebAgentEventType.BROWSER_TAB_OPENED; data: TabOpenedEventData }
   | { type: WebAgentEventType.BROWSER_SCREENSHOT_CAPTURED; data: ScreenshotCapturedEventData }
   | {
       type: WebAgentEventType.BROWSER_SCREENSHOT_CAPTURED_IMAGE;

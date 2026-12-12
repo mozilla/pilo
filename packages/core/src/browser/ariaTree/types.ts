@@ -131,4 +131,4 @@ export type Box = {
 };
 
 /** Mutable counter passed through frame boundaries for sequential refs */
-export type RefCounter = { value: number };
+export type RefCounter = { value: number; prefix?: string };

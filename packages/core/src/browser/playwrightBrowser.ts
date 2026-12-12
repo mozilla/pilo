@@ -26,6 +26,7 @@ import {
 } from "./ariaBrowser.js";
 import { PlaywrightBlocker } from "@ghostery/adblocker-playwright";
 import fetch from "cross-fetch";
+import { PlaywrightTabs } from "./playwrightTabs.js";
 import TurndownService from "turndown";
 import {
   InvalidRefException,
@@ -46,6 +47,8 @@ import {
 } from "../telemetry/tracing.js";
 
 export interface PlaywrightBrowserOptions {
+  /** Opt in to agent-managed tabs and popup discovery (default: false, maximum 10 tabs). */
+  enableTabs?: boolean;
   /** Browser type to use (defaults to 'firefox') */
   browser?: "firefox" | "chrome" | "chromium" | "safari" | "webkit" | "edge";
   /** Enable ad blocking using Ghostery's adblocker */
@@ -160,6 +163,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+type TemporaryTabScope = {
+  pages: Set<Page>;
+  closing: boolean;
+  closingPages: WeakSet<Page>;
+  pendingCloses: Set<Promise<void>>;
+};
+
 export class PlaywrightBrowser implements AriaBrowser {
   public browserName: string;
   public channel: string | undefined;
@@ -167,6 +177,22 @@ export class PlaywrightBrowser implements AriaBrowser {
   private context: BrowserContext | null = null;
   private page: Page | null = null;
   private blocker: PlaywrightBlocker | null = null;
+  private readonly tabManager = new PlaywrightTabs(
+    async (page) => {
+      page.setDefaultTimeout(this.actionTimeoutMs);
+      await this.setupPageBlocking(page);
+    },
+    (page) => {
+      this.page = page;
+    },
+  );
+  private readonly temporaryScopes = new WeakMap<Page, TemporaryTabScope>();
+  private readonly pendingPageClassifications = new Set<Promise<void>>();
+  private readonly openingTemporaryPages = new Set<Promise<Page>>();
+
+  get tabs(): PlaywrightTabs | undefined {
+    return this.options.enableTabs ? this.tabManager : undefined;
+  }
 
   // Timeout for page load and element actions (configurable)
   private readonly actionTimeoutMs: number;
@@ -215,6 +241,21 @@ export class PlaywrightBrowser implements AriaBrowser {
     // Initialize callbacks from options (can also be set directly after construction)
     this.onCdpEndpointCycle = options.onCdpEndpointCycle;
     this.onCdpEndpointConnected = options.onCdpEndpointConnected;
+  }
+
+  private assertBrowserConnected(): void {
+    if (this.browser && !this.browser.isConnected())
+      throw new BrowserDisconnectedError("Browser connection closed");
+  }
+
+  private throwNoActivePage(): never {
+    this.assertBrowserConnected();
+    if (this.tabs && this.context)
+      throw new BrowserActionException(
+        "page",
+        "No active tab. Use list_tabs and switch_tab to select an open tab.",
+      );
+    throw new Error("Browser not started");
   }
 
   get pwEndpoint(): string | undefined {
@@ -366,6 +407,8 @@ export class PlaywrightBrowser implements AriaBrowser {
     // Setup context
     this.context = await this.browser.newContext(contextOptions);
 
+    // Context routing also covers the first request of a popup, before its page event.
+    if (this.options.enableTabs) await this.setupResourceBlocking(this.context);
     this.page = await this.context.newPage();
 
     // Set consistent default timeout for all operations
@@ -377,6 +420,25 @@ export class PlaywrightBrowser implements AriaBrowser {
     }
 
     await this.setupPageBlocking(this.page);
+    if (this.tabs) {
+      this.tabManager.register(this.page, true);
+      const context = this.context;
+      context.on("page", (page) => {
+        const pending = [...this.openingTemporaryPages];
+        const classification = Promise.allSettled(pending).then(async () => {
+          const opener = await page.opener();
+          const scope =
+            this.temporaryScopes.get(page) ??
+            (opener ? this.temporaryScopes.get(opener) : undefined);
+          if (scope) this.trackTemporaryPage(page, scope);
+          else if (this.context === context) this.tabManager.register(page);
+        });
+        this.pendingPageClassifications.add(classification);
+        void classification
+          .catch(() => page.close().catch(() => {}))
+          .finally(() => this.pendingPageClassifications.delete(classification));
+      });
+    }
   }
 
   /**
@@ -385,9 +447,13 @@ export class PlaywrightBrowser implements AriaBrowser {
    */
   private async setupPageBlocking(page: Page): Promise<void> {
     if (this.blocker) {
-      this.blocker.enableBlockingInPage(page);
+      await this.blocker.enableBlockingInPage(page);
     }
 
+    await this.setupResourceBlocking(page);
+  }
+
+  private async setupResourceBlocking(page: Page | BrowserContext): Promise<void> {
     if (this.options.blockResources && this.options.blockResources.length > 0) {
       await page.route("**/*", async (route) => {
         try {
@@ -418,6 +484,7 @@ export class PlaywrightBrowser implements AriaBrowser {
     } catch (error) {
       // Continue with cleanup even if close() fails
     } finally {
+      this.tabManager.clear();
       this.browser = null;
       this.context = null;
       this.page = null;
@@ -429,7 +496,7 @@ export class PlaywrightBrowser implements AriaBrowser {
    * Navigate to URL with retry on timeout/network errors
    */
   async goto(url: string): Promise<void> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     return withSpan(
       SpanName.BROWSER_NAVIGATE,
       { attributes: { "pilo.browser.url": url } },
@@ -455,7 +522,7 @@ export class PlaywrightBrowser implements AriaBrowser {
    * Go back with retry on timeout/network errors
    */
   async goBack(): Promise<void> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     await this.executeNavigationWithRetry(
       (timeoutMs) => this.performGoBack(timeoutMs),
       "history.back()",
@@ -466,7 +533,7 @@ export class PlaywrightBrowser implements AriaBrowser {
    * Go forward with retry on timeout/network errors
    */
   async goForward(): Promise<void> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     await this.executeNavigationWithRetry(
       (timeoutMs) => this.performGoForward(timeoutMs),
       "history.forward()",
@@ -682,7 +749,7 @@ export class PlaywrightBrowser implements AriaBrowser {
 
   // Private helper method to ensure page is usable with appropriate timeouts
   private async ensureOptimizedPageLoad(): Promise<void> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
 
     try {
       // 1. Wait for DOM to be ready - this is critical for interactivity.
@@ -711,17 +778,24 @@ export class PlaywrightBrowser implements AriaBrowser {
   }
 
   async getUrl(): Promise<string> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.assertBrowserConnected();
+    if (!this.page && this.tabs && this.context) return "about:blank";
+    if (!this.page) this.throwNoActivePage();
     return this.page.url();
   }
 
   async getTitle(): Promise<string> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.assertBrowserConnected();
+    if (!this.page && this.tabs && this.context) return "No active tab";
+    if (!this.page) this.throwNoActivePage();
     return this.page.title();
   }
 
   async getTreeWithRefs(): Promise<string> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.assertBrowserConnected();
+    if (!this.page && this.tabs && this.context)
+      return "No active tab. Use list_tabs and switch_tab, or abort if no tabs remain.";
+    if (!this.page) this.throwNoActivePage();
     return withSpan(SpanName.BROWSER_SNAPSHOT, {}, async (span) => {
       try {
         return await this.getTreeWithRefsImpl();
@@ -743,12 +817,13 @@ export class PlaywrightBrowser implements AriaBrowser {
   }
 
   private async getTreeWithRefsImpl(): Promise<string> {
+    const prefix = this.tabs ? `${this.tabManager.activeTabId}:E` : "E";
     // Inject the ariaTree bundle and generate snapshot in the main frame.
     // Bounded by a timeout so an unresponsive page can't hang the snapshot forever; a
     // main-frame timeout is a real failure and propagates to getTreeWithRefs's wrapper.
     const mainResult = await withTimeout(
       this.page!.evaluate(
-        ({ script }) => {
+        ({ script, prefix }) => {
           // Idempotent injection guard
           const win = window as any;
           if (!win.__piloAriaTree) {
@@ -756,11 +831,11 @@ export class PlaywrightBrowser implements AriaBrowser {
             fn();
             win.__piloAriaTree = (globalThis as any).__piloAriaTree;
           }
-          const counter = { value: 0 };
+          const counter = { value: 0, prefix };
           const yaml: string = win.__piloAriaTree.generateAndRenderAriaTree(document.body, counter);
           return { yaml, counterValue: counter.value };
         },
-        { script: ARIA_TREE_SCRIPT },
+        { script: ARIA_TREE_SCRIPT, prefix },
       ),
       this.ariaFrameEvaluateTimeoutMs,
       `aria-tree main-frame evaluate timed out after ${this.ariaFrameEvaluateTimeoutMs}ms`,
@@ -780,21 +855,21 @@ export class PlaywrightBrowser implements AriaBrowser {
         // frame.evaluate pending forever (Playwright's evaluate has no timeout).
         const frameResult = await withTimeout(
           frame.evaluate(
-            ({ script, counterStart }) => {
+            ({ script, counterStart, prefix }) => {
               const win = window as any;
               if (!win.__piloAriaTree) {
                 const fn = new Function(script);
                 fn();
                 win.__piloAriaTree = (globalThis as any).__piloAriaTree;
               }
-              const counter = { value: counterStart };
+              const counter = { value: counterStart, prefix };
               const yaml: string = win.__piloAriaTree.generateAndRenderAriaTree(
                 document.body,
                 counter,
               );
               return { yaml, counterValue: counter.value };
             },
-            { script: ARIA_TREE_SCRIPT, counterStart: counter },
+            { script: ARIA_TREE_SCRIPT, counterStart: counter, prefix },
           ),
           this.ariaFrameEvaluateTimeoutMs,
           `aria-tree frame evaluate timed out after ${this.ariaFrameEvaluateTimeoutMs}ms`,
@@ -820,12 +895,12 @@ export class PlaywrightBrowser implements AriaBrowser {
    * Reduces payload size by removing elements we don't need.
    */
   async getSimpleHtml(): Promise<string> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     return PlaywrightBrowser.getSimpleHtmlFromPage(this.page);
   }
 
   async getMarkdown(): Promise<string> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     return PlaywrightBrowser.pageToMarkdown(this.page);
   }
 
@@ -860,7 +935,7 @@ export class PlaywrightBrowser implements AriaBrowser {
   }
 
   async getScreenshot(options?: { withMarks?: boolean }): Promise<Buffer> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     return withSpan(SpanName.BROWSER_SCREENSHOT, {}, async (span) => {
       try {
         // Apply SoM overlay before screenshot if requested.
@@ -912,7 +987,7 @@ export class PlaywrightBrowser implements AriaBrowser {
   }
 
   async waitForLoadState(state: LoadState, options?: { timeout?: number }): Promise<void> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     try {
       await this.page.waitForLoadState(state, options);
     } catch (error) {
@@ -927,7 +1002,12 @@ export class PlaywrightBrowser implements AriaBrowser {
    * @throws InvalidRefException if the element doesn't exist
    */
   private async validateElementRef(ref: string): Promise<Locator> {
-    if (!this.page) throw new Error("Browser not started");
+    if (
+      this.tabs &&
+      (!ref.startsWith(`${this.tabManager.activeTabId}:E`) || !/^T[0-9]+:E[0-9]+$/.test(ref))
+    )
+      throw new InvalidRefException(ref);
+    if (!this.page) this.throwNoActivePage();
 
     const locator = this.page.locator(`[data-pilo-ref="${ref}"]`);
     const count = await locator.count();
@@ -1223,7 +1303,7 @@ export class PlaywrightBrowser implements AriaBrowser {
   }
 
   async performAction(ref: string, action: PageAction, value?: string): Promise<void> {
-    if (!this.page) throw new Error("Browser not started");
+    if (!this.page) this.throwNoActivePage();
     return withSpan(
       SpanName.BROWSER_PERFORM,
       {
@@ -1421,18 +1501,105 @@ export class PlaywrightBrowser implements AriaBrowser {
     );
   }
 
+  /** Keep descendants in their temporary operation, including after their opener closes. */
+  private trackTemporaryPage(page: Page, scope: TemporaryTabScope): void {
+    if (this.temporaryScopes.has(page)) return;
+    this.temporaryScopes.set(page, scope);
+    scope.pages.add(page);
+    page.on("close", () => scope.pages.delete(page));
+    // Keep tracking descendants even if their opener has already closed.
+    page.on("popup", (popup) => this.trackTemporaryPage(popup, scope));
+    if (scope.closing || scope.pages.size > 10) this.closeTemporaryPage(page, scope);
+  }
+
+  private queueTemporaryClose(scope: TemporaryTabScope, close: () => Promise<unknown>): void {
+    const pending = Promise.resolve()
+      .then(close)
+      .then(
+        () => {},
+        () => {},
+      );
+    scope.pendingCloses.add(pending);
+    void pending.finally(() => scope.pendingCloses.delete(pending));
+  }
+
+  private closeTemporaryPage(page: Page, scope: TemporaryTabScope): void {
+    if (scope.closingPages.has(page)) return;
+    scope.closingPages.add(page);
+    this.queueTemporaryClose(scope, () => page.close());
+  }
+
+  /** Chromium announces targets before network responses; Playwright page/popup events do not. */
+  private async observeTemporaryTargets(page: Page, scope: TemporaryTabScope) {
+    const browser = this.browser;
+    if (!browser || browser.browserType().name() !== "chromium") return;
+    const session = await browser.newBrowserCDPSession();
+    try {
+      const pageSession = await this.context!.newCDPSession(page);
+      let root: string;
+      try {
+        root = (await pageSession.send("Target.getTargetInfo")).targetInfo.targetId;
+      } finally {
+        await pageSession.detach();
+      }
+      const targets = new Set([root]);
+      const destroyed = new Set<string>();
+      const closing = new Set<string>();
+      const closeTarget = (targetId: string) => {
+        if (targetId === root || destroyed.has(targetId) || closing.has(targetId)) return;
+        closing.add(targetId);
+        this.queueTemporaryClose(scope, () => session.send("Target.closeTarget", { targetId }));
+      };
+      session.on("Target.targetCreated", ({ targetInfo }) => {
+        if (targetInfo.type !== "page" || !targetInfo.openerId || !targets.has(targetInfo.openerId))
+          return;
+        targets.add(targetInfo.targetId);
+        if (scope.closing || targets.size - destroyed.size > 10) closeTarget(targetInfo.targetId);
+      });
+      session.on("Target.targetDestroyed", ({ targetId }) => {
+        if (targets.has(targetId)) destroyed.add(targetId);
+      });
+      await session.send("Target.setDiscoverTargets", { discover: true });
+      return {
+        closePendingPopups: () => {
+          for (const targetId of targets) closeTarget(targetId);
+        },
+        dispose: () => session.detach().catch(() => {}),
+      };
+    } catch (error) {
+      await session.detach().catch(() => {});
+      throw error;
+    }
+  }
+
   /**
-   * Runs a function in an temporary tab, then closes it.
-   * Main page state is preserved. Useful for "side quest" operations like search.
+   * Run a side quest, then close its page and any descendant popups.
    */
   async runInTemporaryTab<T>(fn: (tab: TemporaryTab) => Promise<T>): Promise<T> {
     if (!this.context) throw new Error("Browser not started");
 
-    const tempPage = await this.context.newPage();
-    tempPage.setDefaultTimeout(this.actionTimeoutMs);
-    await this.setupPageBlocking(tempPage);
-
+    const scope: TemporaryTabScope = {
+      pages: new Set(),
+      closing: false,
+      closingPages: new WeakSet(),
+      pendingCloses: new Set(),
+    };
+    const opening = this.context.newPage().then((page) => {
+      this.trackTemporaryPage(page, scope);
+      return page;
+    });
+    this.openingTemporaryPages.add(opening);
+    let tempPage: Page;
     try {
+      tempPage = await opening;
+    } finally {
+      this.openingTemporaryPages.delete(opening);
+    }
+    tempPage.setDefaultTimeout(this.actionTimeoutMs);
+    let observer: Awaited<ReturnType<PlaywrightBrowser["observeTemporaryTargets"]>>;
+    try {
+      observer = await this.observeTemporaryTargets(tempPage, scope);
+      await this.setupPageBlocking(tempPage);
       const tab: TemporaryTab = {
         goto: async (url: string) => {
           await tempPage.goto(url, { waitUntil: "domcontentloaded" });
@@ -1445,11 +1612,15 @@ export class PlaywrightBrowser implements AriaBrowser {
 
       return await fn(tab);
     } finally {
-      try {
-        await tempPage.close();
-      } catch {
-        // Ignore close errors to avoid masking the original error from fn()
+      scope.closing = true;
+      await Promise.allSettled([...this.pendingPageClassifications]);
+      observer?.closePendingPopups();
+      for (const page of scope.pages) this.closeTemporaryPage(page, scope);
+      // Classifying or closing a page can discover another temporary descendant.
+      while (scope.pendingCloses.size || this.pendingPageClassifications.size) {
+        await Promise.allSettled([...scope.pendingCloses, ...this.pendingPageClassifications]);
       }
+      await observer?.dispose();
     }
   }
 

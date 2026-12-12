@@ -97,6 +97,7 @@ export interface PiloConfig {
   executable_path?: string;
   headless?: boolean;
   block_ads?: boolean;
+  enable_tabs?: boolean;
   block_resources?: string;
 
   // Proxy Configuration
@@ -179,6 +180,7 @@ export interface PiloConfigResolved {
   executable_path?: string;
   headless: boolean;
   block_ads: boolean;
+  enable_tabs: boolean;
   block_resources: string;
 
   // Proxy Configuration
@@ -428,6 +430,14 @@ export const FIELDS: Record<ConfigKey, FieldDef> = {
     cli: "--headless",
     env: ["PILO_HEADLESS"],
     description: "Run browser in headless mode",
+    category: "browser",
+  },
+  enable_tabs: {
+    default: false,
+    type: "boolean",
+    cli: "--enable-tabs",
+    env: ["PILO_ENABLE_TABS"],
+    description: "Enable tab management (Playwright browsers only)",
     category: "browser",
   },
   block_ads: {
@@ -812,6 +822,7 @@ function buildDefaults(): PiloConfigResolved {
     "browser",
     "headless",
     "block_ads",
+    "enable_tabs",
     "block_resources",
     "logger",
     "metrics_incremental",
