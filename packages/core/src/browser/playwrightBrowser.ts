@@ -1502,13 +1502,13 @@ export class PlaywrightBrowser implements AriaBrowser {
     this.temporaryScopes.set(page, scope);
     scope.pages.add(page);
     page.on("close", () => scope.pages.delete(page));
-    // Preserve ownership even if an opener closes before context-level classification.
+    // Keep tracking descendants even if their opener has already closed.
     page.on("popup", (popup) => this.trackTemporaryPage(popup, scope));
     if (scope.closing || scope.pages.size > 10) void page.close().catch(() => {});
   }
 
   /**
-   * Run a side quest without affecting the managed inventory, then close its pages.
+   * Run a side quest, then close its page and any descendant popups.
    */
   async runInTemporaryTab<T>(fn: (tab: TemporaryTab) => Promise<T>): Promise<T> {
     if (!this.context) throw new Error("Browser not started");

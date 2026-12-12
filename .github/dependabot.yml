@@ -1,5 +1,11 @@
 version: 2
 updates:
+  # https://mozilla-hub.atlassian.net/wiki/spaces/MozPolicies/pages/2770665546/Software+Bill+of+Materials+SBOM+Standard
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+
   # Monitor all workspace dependencies from root (includes /, /server, /extension)
   # This ensures pnpm-lock.yaml is updated correctly when dependencies change
   - package-ecosystem: "npm"

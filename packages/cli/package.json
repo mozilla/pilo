@@ -19,10 +19,10 @@
     "web-ext": "^10.8.0"
   },
   "devDependencies": {
-    "@ai-sdk/google": "^4.0.125",
-    "@ai-sdk/google-vertex": "^5.0.145",
-    "@ai-sdk/openai": "^4.0.122",
-    "@ai-sdk/openai-compatible": "^3.0.94",
+    "@ai-sdk/google": "^4.0.128",
+    "@ai-sdk/google-vertex": "^5.0.149",
+    "@ai-sdk/openai": "^4.0.125",
+    "@ai-sdk/openai-compatible": "^3.0.96",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@types/node": "^26.6.6",
     "ollama-ai-provider-v2": "^4.1.0",

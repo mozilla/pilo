@@ -464,22 +464,6 @@ const browser = new PlaywrightBrowser({
 
 Each `PlaywrightBrowser` starts a fresh browser context and page. To seed cookies or local storage in that context, pass `contextOptions.storageState`. Keep an authenticated endpoint out of source files and logs.
 
-## Evaluation System (Internal Only)
-
-Pilo includes an automated evaluation system that tests changes against the WebVoyager benchmark. Push to an `evals/**` branch to trigger evaluation runs:
-
-```bash
-# Quick smoke test (1 task)
-git checkout -b evals/single/my-test
-git push origin evals/single/my-test
-
-# Validation run (30 tasks)
-git checkout -b evals/partial/my-experiment
-git push origin evals/partial/my-experiment
-```
-
-Results appear as commit status checks with links to detailed HTML reports. See [ichabod-evals/docs/pilo-evaluations.md](https://github.com/Mozilla-Ocho/ichabod-evals/blob/main/docs/pilo-evaluations.md) for complete documentation.
-
 ## Configuration Reference
 
 ### Complete CLI Options
