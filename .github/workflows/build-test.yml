@@ -452,7 +452,7 @@ jobs:
         run: pnpm --filter pilo-extension run test:e2e:headless
 
       - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
@@ -460,7 +460,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Playwright test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-test-results
@@ -573,7 +573,7 @@ jobs:
 
       - name: Upload smoke-eval log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-eval-log
           path: .smoke-eval-output/
