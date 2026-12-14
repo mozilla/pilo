@@ -60,8 +60,8 @@ importers:
         specifier: 1.62.1
         version: 1.62.1
       turndown:
-        specifier: ^7.2.2
-        version: 7.2.4
+        specifier: ^7.2.5
+        version: 7.2.5
       web-ext:
         specifier: ^10.8.0
         version: 10.9.0(jiti@2.7.0)
@@ -185,8 +185,8 @@ importers:
         specifier: 1.62.1
         version: 1.62.1
       turndown:
-        specifier: ^7.2.2
-        version: 7.2.4
+        specifier: ^7.2.5
+        version: 7.2.5
       ws:
         specifier: ^8.23.0
         version: 8.23.1
@@ -297,8 +297,8 @@ importers:
         specifier: ^4.3.3
         version: 4.3.3
       turndown:
-        specifier: ^7.2.2
-        version: 7.2.4
+        specifier: ^7.2.5
+        version: 7.2.5
       webextension-polyfill:
         specifier: ^0.12.0
         version: 0.12.0
@@ -1166,8 +1166,8 @@ packages:
   '@mdn/browser-compat-data@8.1.8':
     resolution: {integrity: sha512-+RK7inkLeZ70kr9Mo+Y81JjZMpQIt0Sx40tHHU0hXGDSdf9YvlawH+4WlUpP3SE8rFLmjqGiTzL+qPPPnncWDw==}
 
-  '@mixmark-io/domino@2.2.0':
-    resolution: {integrity: sha512-Y28PR25bHXUg88kCV7nivXrP2Nj2RueZ3/l/jdx6J9f8J4nsEGcgX0Qe6lt7Pa+J79+kPiJU3LguR6O/6zrLOw==}
+  '@mixmark-io/domino@2.3.0':
+    resolution: {integrity: sha512-O6F8Yv5+hw4yegCsSNg52Jc7r3JSL1S5ZnO6uY5AHtEMz0ujWQOwpT43l0TAzW/HoK3HokTsZD32fPqnDl0l7w==}
 
   '@napi-rs/wasm-runtime@1.3.0':
     resolution: {integrity: sha512-S3gO1nTb64lybyfaHQ4MCRqCvNK34ikSCjkd56vZfSYbOpAHJ+C8Word1j98tZ2J0U8Ao8tG/d4uhSusnNbjNA==}
@@ -4269,8 +4269,8 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
-  turndown@7.2.4:
-    resolution: {integrity: sha512-I8yFsfRzmzK0WV1pNNOA4A7y4RDfFxPRxb3t+e3ui14qSGOxGtiSP6GjeX+Y6CHb7HYaFj7ECUD7VE5kQMZWGQ==}
+  turndown@7.2.5:
+    resolution: {integrity: sha512-EKZvCCFHh8sWttpAMs10U6niZFJ2cpz8LkCPlylxoG4JcHF50J7EHnnBW3AY1qXtUMu7kDjCp7dnggB1sIbqEQ==}
     engines: {node: '>=18', npm: '>=9'}
 
   tw-animate-css@1.4.0:
@@ -5280,7 +5280,7 @@ snapshots:
 
   '@mdn/browser-compat-data@8.1.8': {}
 
-  '@mixmark-io/domino@2.2.0': {}
+  '@mixmark-io/domino@2.3.0': {}
 
   '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)':
     dependencies:
@@ -8259,9 +8259,9 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.3
 
-  turndown@7.2.4:
+  turndown@7.2.5:
     dependencies:
-      '@mixmark-io/domino': 2.2.0
+      '@mixmark-io/domino': 2.3.0
 
   tw-animate-css@1.4.0: {}
 
