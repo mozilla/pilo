@@ -65,7 +65,7 @@
     "@types/node": "^26.6.6",
     "@types/turndown": "^5.0.6",
     "@types/ws": "^8.18.2",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
     "ts-json-schema-generator": "2.10.0",
