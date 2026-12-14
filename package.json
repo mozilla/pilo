@@ -55,7 +55,7 @@
     "@ai-sdk/google-vertex": "^5.0.149",
     "@ai-sdk/openai": "^4.0.125",
     "@ai-sdk/openai-compatible": "^3.0.96",
-    "@ghostery/adblocker-playwright": "^2.18.2",
+    "@ghostery/adblocker-playwright": "^2.20.3",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.0.184",
     "chalk": "^6.0.0",
