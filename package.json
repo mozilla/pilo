@@ -73,7 +73,7 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "prettier": "^3.10.1",
-    "tsup": "^8.3.5",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   },
