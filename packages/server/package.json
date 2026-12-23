@@ -39,7 +39,7 @@
     "@opentelemetry/sdk-metrics": "^3.1.1",
     "@opentelemetry/sdk-node": "^0.301.2",
     "@opentelemetry/semantic-conventions": "^1.45.0",
-    "hono": "^4.13.21",
+    "hono": "^4.13.26",
     "pilo-core": "workspace:*"
   },
   "packageManager": "pnpm@9.0.0"
